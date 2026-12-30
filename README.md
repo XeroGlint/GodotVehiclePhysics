@@ -34,7 +34,7 @@ The demo is configured as rear-wheel drive: front wheels steer and rear wheels r
 
 ## Surface grip setup
 
-Create `GVPTSurfaceProfile` resources and add them to the vehicle's `surface_profiles` array. Set the contacted collider's metadata key `gvpt_surface_id` to the profile's `surface_id` value (for example, `asphalt`, `gravel`, or `ice`). Colliders without matching metadata use the neutral multiplier of 1.0. The wheel resource's own grip multipliers are still applied.
+Create `GVPTSurfaceProfile` resources and add them to the vehicle's `surface_profiles` array. Set the contacted collider's metadata key `gvpt_surface_id` to the profile's `surface_id` value (for example, `asphalt`, `gravel`, or `ice`). Colliders without matching metadata or a matching profile use the neutral multiplier of 1.0. The wheel resource's own grip multipliers are still applied. The demo tags its floor as `asphalt` and registers example `asphalt`, `gravel`, and `ice` profiles; tag additional colliders with `gravel` or `ice` to use those examples.
 
 ## Model limitations
 
