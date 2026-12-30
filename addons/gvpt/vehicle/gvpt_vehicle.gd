@@ -236,6 +236,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		tire_force_history[wheel_index] = tire_force
 		if tire_force.length_squared() > 0.0:
 			state.apply_force(tire_force, contact_offset)
+		var applied_longitudinal_force: float = tire_force.dot(tire_result["wheel_forward"])
+		var applied_lateral_force: float = tire_force.dot(tire_result["wheel_right"])
 		var adjusted_drive_torque: float = wheel_drive_torque
 		var drive_slip_ratio: float = float(tire_result["longitudinal_slip_ratio"]) * signf(wheel_drive_torque)
 		if stability_config.traction_control_enabled and drive_slip_ratio > stability_config.tcs_target_slip:
@@ -246,7 +248,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 			if absf(float(tire_result["longitudinal_speed"])) > maxf(minimum_slip_speed_reference, 2.0) and braking_slip > stability_config.abs_target_slip:
 				var abs_release: float = clampf((braking_slip - stability_config.abs_target_slip) / maxf(1.0 - stability_config.abs_target_slip, 0.01), 0.0, 1.0)
 				brake_amount *= 1.0 - stability_config.abs_release_strength * abs_release
-		_step_wheel_rotation(wheel_index, state.step, adjusted_drive_torque, tire_result["longitudinal_force"], brake_amount, wheel_config, tire_result["longitudinal_speed"])
+		_step_wheel_rotation(wheel_index, state.step, adjusted_drive_torque, applied_longitudinal_force, brake_amount, wheel_config, tire_result["longitudinal_speed"])
 
 		wheel_telemetry.append({
 			"wheel_name": wheel_config.name,
@@ -271,8 +273,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 			"longitudinal_slip_ratio": tire_result["longitudinal_slip_ratio"],
 			"slip_angle_radians": tire_result["slip_angle_radians"],
 			"lateral_speed": tire_result["lateral_speed"],
-			"longitudinal_tire_force": tire_result["longitudinal_force"],
-			"lateral_tire_force": tire_result["lateral_force"],
+			"longitudinal_tire_force": applied_longitudinal_force,
+			"lateral_tire_force": applied_lateral_force,
 			"tire_force": tire_force,
 			"surface_id": surface_data["surface_id"],
 			"surface_longitudinal_grip": surface_data["longitudinal"],
@@ -477,7 +479,7 @@ func _calculate_tire_force(body_transform: Transform3D, contact_velocity: Vector
 		tire_config = GVPTTireConfig.new()
 	if damage_state == null:
 		damage_state = GVPTDamageState.new()
-	var result := {"force": Vector3.ZERO, "longitudinal_speed": 0.0, "longitudinal_slip_speed": 0.0, "longitudinal_slip_ratio": 0.0, "wheel_surface_speed": 0.0, "slip_angle_radians": 0.0, "lateral_speed": 0.0, "longitudinal_force": 0.0, "lateral_force": 0.0, "grip_limit": 0.0}
+	var result := {"force": Vector3.ZERO, "longitudinal_speed": 0.0, "longitudinal_slip_speed": 0.0, "longitudinal_slip_ratio": 0.0, "wheel_surface_speed": 0.0, "slip_angle_radians": 0.0, "lateral_speed": 0.0, "longitudinal_force": 0.0, "lateral_force": 0.0, "grip_limit": 0.0, "wheel_forward": Vector3.ZERO, "wheel_right": Vector3.ZERO}
 	if not tire_forces_enabled or normal_load_estimate <= 0.0:
 		return result
 
@@ -519,6 +521,8 @@ func _calculate_tire_force(body_transform: Transform3D, contact_velocity: Vector
 	lateral_force = combined_force.y
 	var total_tire_force: Vector3 = wheel_forward * longitudinal_force + wheel_right * lateral_force
 	result["force"] = total_tire_force
+	result["wheel_forward"] = wheel_forward
+	result["wheel_right"] = wheel_right
 	result["longitudinal_speed"] = longitudinal_speed
 	result["longitudinal_slip_speed"] = longitudinal_slip_speed
 	result["longitudinal_slip_ratio"] = longitudinal_slip_ratio
@@ -568,10 +572,13 @@ func _configure_collision_damage_monitor() -> void:
 		body_entered.disconnect(_on_collision_body_entered)
 	contact_monitor = collision_damage_enabled
 
-func _on_collision_body_entered(_body: Node) -> void:
+func _on_collision_body_entered(body: Node) -> void:
 	if not collision_damage_enabled or _collision_damage_cooldown_timer > 0.0:
 		return
-	var impact_speed: float = linear_velocity.length()
+	var relative_velocity: Vector3 = linear_velocity
+	if body is RigidBody3D:
+		relative_velocity -= (body as RigidBody3D).linear_velocity
+	var impact_speed: float = relative_velocity.length()
 	if impact_speed < collision_damage_threshold_mps:
 		return
 	var damage_amount: float = clampf((impact_speed - collision_damage_threshold_mps) * collision_damage_per_mps, 0.0, 1.0)
