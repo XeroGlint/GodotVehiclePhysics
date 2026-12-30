@@ -1,0 +1,56 @@
+# Installation
+
+GVPT is an early-development addon for Godot 4.8. You can either open the repository as a demo project or install the addon into an existing project.
+
+## Option A: Open the complete demo project
+
+1. Download the ZIP for the `feature/wheel-rotational-dynamics` branch from GitHub.
+2. Extract the ZIP to a normal folder.
+3. Open Godot 4.8.
+4. In the Project Manager, choose **Import**.
+5. Select the extracted repository's `project.godot` file.
+6. Import and open the project.
+7. Run the project (F6 runs the current scene; F5 runs the configured main scene if one is set). To run the demo directly, open `demo/main.tscn` and press **F6**.
+
+Demo controls:
+- W / S: throttle / service brake
+- A / D: steering
+- Space: handbrake
+- E / Q: shift up / down
+- R: reverse
+- N: neutral
+
+## Option B: Add GVPT to an existing Godot project
+
+1. Download and extract the repository ZIP, or clone the repository.
+2. In the extracted files, locate `addons/gvpt`.
+3. Copy the entire `gvpt` folder into your project's `res://addons/` folder. Create `addons` if it does not exist.
+4. Your project should contain paths such as:
+   - `res://addons/gvpt/plugin.cfg`
+   - `res://addons/gvpt/plugin.gd`
+   - `res://addons/gvpt/vehicle/gvpt_vehicle.gd`
+   - `res://addons/gvpt/vehicle/gvpt_wheel_config.gd`
+   - `res://addons/gvpt/vehicle/gvpt_engine_config.gd`
+   - `res://addons/gvpt/vehicle/gvpt_transmission_config.gd`
+   - `res://addons/gvpt/vehicle/gvpt_differential_config.gd`
+5. Return to Godot and allow the filesystem scan/import to finish.
+6. Open **Project > Project Settings > Plugins** and enable **Godot Vehicle Physics Toolkit**.
+7. Attach `gvpt_vehicle.gd` to a `RigidBody3D` chassis, then assign wheel configuration resources and engine/transmission resources in the Inspector.
+
+The current editor plugin is intentionally minimal; it is an addon entry point and does not yet add a custom dock or inspector. The vehicle script and its resource scripts provide the actual runtime functionality.
+
+## Configure the wheel resources
+
+Create one `GVPTWheelConfig` resource for each wheel. Set:
+- `mount_position`: wheel mount in the chassis local coordinates (+X right, +Y up, -Z forward).
+- `radius`, suspension rest length/travel, spring rate, and damping.
+- `can_steer`: enable for steering wheels.
+- `drive_weight`: 0 for undriven wheels; positive values for driven wheels.
+- `drive_group`: use `front` or `rear` to select the axle differential.
+- `rotational_inertia` and `max_brake_torque_nm`.
+
+On the vehicle, assign a front and/or rear `GVPTDifferentialConfig`. Open mode is the default. Limited-slip and locked-approximation modes use an experimental speed-based torque bias and are not yet physically calibrated.
+
+## Important
+
+This branch is experimental and has not yet been runtime-validated. Test it on a copy of your project first. Check the Godot Output and Debugger panels for script parse errors and runtime warnings. Do not treat the current tire or differential model as production-ready.
