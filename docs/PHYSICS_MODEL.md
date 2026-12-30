@@ -18,7 +18,7 @@ The spring follows Hooke's law: spring force = spring rate multiplied by compres
 
 Spring and damper forces are applied along the suspension-up axis at the raycast contact point. The direct-body-state API expects the force position and velocity-query offset as a world-space offset from the body origin; the implementation uses that convention. Applying force away from the centre of mass naturally produces pitch and roll. Godot's normal gravity integration remains enabled.
 
-## First-pass tire forces
+## Tire forces and slip dynamics
 
 The tire approximation projects contact-point velocity onto a steered wheel-forward axis and a lateral axis. Lateral force opposes lateral velocity. Service braking and handbrake generate longitudinal force opposing motion. Engine drive force is added to the same longitudinal channel. Combined longitudinal and lateral force is capped by a simplified friction circle, so drive, braking, and cornering compete for the same estimated tire grip.
 
