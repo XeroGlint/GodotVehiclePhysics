@@ -15,6 +15,7 @@ func _run_tests() -> void:
 	_test_torque_vectoring_bias()
 	_test_vehicle_presets()
 	_test_damage_visual_deformation()
+	_test_wheel_rotational_dynamics()
 	if failures == 0:
 		print("GVPT headless validation: all checks passed.")
 	else:
@@ -195,4 +196,16 @@ func _test_damage_visual_deformation() -> void:
 	controller.attach(vehicle)
 	controller._apply_binding_visual(binding, 0.5)
 	_check(is_equal_approx(visual.scale.x, 0.75), "body damage applies proportional visual deformation")
+	vehicle.free()
+
+func _test_wheel_rotational_dynamics() -> void:
+	var vehicle := GVPTVehicle.new()
+	var wheel := _make_wheel()
+	wheel.rotational_inertia = 1.2
+	vehicle.wheel_angular_velocities = [0.0]
+	vehicle._step_wheel_rotation(0, 0.1, 100.0, 0.0, 0.0, wheel, 0.0)
+	_check(is_equal_approx(vehicle.wheel_angular_velocities[0], 100.0 * 0.1 / 1.2), "airborne wheel accelerates from drive torque")
+	vehicle.wheel_angular_velocities[0] = 0.0
+	vehicle._step_wheel_rotation(0, 0.1, 0.0, -1000.0, 1.0, wheel, 5.0)
+	_check(is_equal_approx(vehicle.wheel_angular_velocities[0], 0.0), "brake torque at standstill does not reverse the wheel")
 	vehicle.free()
