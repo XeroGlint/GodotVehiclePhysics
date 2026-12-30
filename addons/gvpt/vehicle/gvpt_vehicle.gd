@@ -117,7 +117,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		wheel_angular_velocities.resize(wheel_configs.size())
 	wheel_telemetry.clear()
 	var body_transform: Transform3D = state.transform
-	var wheel_drive_torque: float = _update_powertrain(state.step, body_transform, state.linear_velocity)
+	_update_powertrain(state.step, body_transform, state.linear_velocity)
 	if not suspension_enabled:
 		suspension_telemetry_updated.emit(wheel_telemetry)
 		powertrain_telemetry_updated.emit(powertrain_telemetry)
