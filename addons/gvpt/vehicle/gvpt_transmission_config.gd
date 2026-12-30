@@ -8,3 +8,7 @@ extends Resource
 @export_range(1000.0, 10000.0, 100.0) var upshift_rpm: float = 5800.0
 @export_range(500.0, 8000.0, 100.0) var downshift_rpm: float = 1800.0
 @export_range(0.0, 2.0, 0.01) var shift_duration: float = 0.25
+@export_range(50.0, 5000.0, 25.0) var clutch_capacity_nm: float = 900.0
+@export var torque_converter_enabled: bool = false
+@export_range(500.0, 5000.0, 50.0) var converter_stall_speed_rpm: float = 1800.0
+@export_range(1.0, 3.0, 0.05) var converter_max_torque_multiplication: float = 1.8
