@@ -15,6 +15,8 @@ func attach(vehicle: GVPTVehicle) -> void:
 	target_vehicle = vehicle
 
 func start_recording() -> bool:
+	if is_recording:
+		stop_recording()
 	if target_vehicle == null:
 		push_warning("GVPT telemetry recorder: attach a vehicle before recording.")
 		return false
