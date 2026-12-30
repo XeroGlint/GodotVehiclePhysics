@@ -22,7 +22,7 @@ Spring and damper forces are applied along the suspension-up axis at the raycast
 
 The tire approximation projects contact-point velocity onto a steered wheel-forward axis and a lateral axis. Lateral force opposes lateral velocity. Service braking and handbrake generate longitudinal force opposing motion. Engine drive force is added to the same longitudinal channel. Combined longitudinal and lateral force is capped by a simplified friction circle, so drive, braking, and cornering compete for the same estimated tire grip.
 
-Longitudinal slip speed is the difference between wheel surface speed (angular velocity multiplied by radius) and contact-point longitudinal speed. The implementation normalizes this difference by the greater of the absolute wheel-surface speed, absolute contact speed, and a configurable low-speed reference. The ratio is bounded to [-3, 3] before a linear force response is calculated. The combined longitudinal/lateral force is then capped by the simplified friction circle. Tire reaction torque is fed back into wheel rotation. This is a normalized slip-ratio approximation, not a Pacejka model; tire relaxation, load sensitivity, and calibrated combined-slip behavior remain future work.
+Longitudinal slip speed is the difference between wheel surface speed and contact-point longitudinal speed. It is normalized by the greater of wheel-surface speed, contact speed, and a configurable low-speed reference, then bounded to [-3, 3]. A selectable tire resource evaluates either the original linear response or a simplified steady-state Pacejka-style Magic Formula curve. Lateral response uses slip angle (atan of lateral speed over a low-speed-protected longitudinal speed). Load sensitivity reduces effective grip as vertical load rises above a reference load. Tire relaxation smooths the world-space tire force toward its target using a configurable relaxation length. Camber contributes a tunable thrust approximation. The combined longitudinal/lateral force is capped by a simplified friction circle. This is not a fully calibrated Pacejka 2002 implementation and does not include transient carcass dynamics or measured tire data.
 
 ## Initial powertrain
 
@@ -34,7 +34,28 @@ Engine RPM is estimated from vehicle forward speed, average driven-wheel radius,
 
 Output torque is distributed according to each wheel's drive_weight. Each wheel has its own angular velocity and rotational inertia. Drive torque accelerates the wheel; tire longitudinal force creates an opposing reaction torque; brake input applies a configurable brake torque. When airborne, a driven wheel can spin up without applying tire force to the chassis. Longitudinal tire force is estimated from bounded normalized slip ratio and then combined with lateral force under the simplified friction-circle limit. Nonzero drive weights on front wheels configure FWD, rear wheels configure RWD, and both axles configure an AWD-style distribution. Each driven wheel also has a drive_group (`front` or `rear`). The vehicle can assign a separate differential resource to each axle. Open mode distributes axle torque according to wheel drive weights. Limited-slip-style mode biases more torque toward the slower-spinning wheel; locked-approximation mode applies a stronger version of the same bias. This is a simplified speed-based heuristic, not a clutch-pack differential with a torque-bias ratio or thermal model.
 
-This is not a complete clutch or gearbox simulation. It does not model clutch torque capacity, gearbox inertia, torque-converter behavior, a physically constrained differential, torque vectoring, or a calibrated Pacejka tire curve.
+Clutch torque is limited by a configurable capacity. An optional automatic torque-converter approximation multiplies torque based on engine-to-turbine speed difference. Engine temperature rises under throttle and cools with ambient temperature and vehicle speed; excessive temperature derates torque. Optional turbo spool and supercharger multipliers increase engine torque. These are lightweight game-oriented models: there is no crankshaft inertia, clutch heat model, gearbox inertia, hydraulic converter model, or turbo compressor/turbine map.
+
+## Anti-roll bars and wheel alignment
+
+Wheel configs can be assigned to an axle group and given toe/camber angles. Axle resources apply a force couple based on left/right suspension compression difference. This is a simple anti-roll bar approximation; it does not model real linkage geometry or motion ratios.
+
+## Driver assistance systems
+
+The optional stability resource provides:
+- ABS: reduces brake torque when estimated braking slip exceeds its target.
+- TCS: reduces drive torque when positive longitudinal slip exceeds its target.
+- ESC: applies a yaw-rate-based steering correction after a configurable activation threshold.
+
+These systems are intentionally simplified game controls. They are not wheel-speed sensor models, hydraulic brake controllers, or vehicle-dynamics safety systems.
+
+## Aerodynamics and modular force resources
+
+Vehicle modules derive from `GVPTVehicleModule` and receive the vehicle and direct physics state each physics tick. The included aerodynamics module applies quadratic drag and speed-squared downforce using configurable air density, drag/downforce coefficients, and reference areas. Custom modules can implement additional forces without modifying the core vehicle script.
+
+## Component damage
+
+The damage-state resource tracks engine, transmission, suspension, steering, brakes, tires, and body health. Engine torque, suspension force, steering input, brake torque, and tire grip are scaled by the corresponding health values. Games can call `apply_component_damage` and `repair_component`; visual deformation, detachment, and collision damage detection remain game-side responsibilities.
 
 ## Surface grip profiles
 
@@ -54,11 +75,14 @@ wheel_telemetry stores per-wheel contact and force measurements. powertrain_tele
 
 - One ray per wheel; no multi-ray contact patch.
 - Engine RPM is still estimated from chassis speed rather than individual driven-wheel angular velocity.
-- The longitudinal tire model uses bounded normalized slip ratio with a linear force response, not Pacejka.
-- No true clutch capacity or physically constrained differential model.
-- Differential locking is an initial speed-based torque-bias heuristic.
-- No steering geometry, tire relaxation, or load sensitivity.
-- The first-pass tire model is not Pacejka and is not production-grade.
+- The tire curve is a simplified steady-state Pacejka-style approximation, not a calibrated tire dataset.
+- ABS/TCS/ESC use heuristic slip and yaw estimates rather than a full sensor/controller stack.
+- The clutch and torque converter are simplified; no crankshaft, gearbox, or converter fluid dynamics.
+- Differential locking is a speed-based torque-bias heuristic.
+- Anti-roll bars omit linkage geometry and motion ratios.
+- Component damage has no automatic collision-damage detection or visual mesh deformation.
+- Aerodynamics omit ground-effect CFD, wind gust simulation, and aero balance maps.
+- Motorcycle, tracked, trailer, and articulated multi-body vehicle dynamics are not included in the wheeled-car core.
 - Runtime behavior, collision edge cases, and tuning still need validation in Godot 4.8.
 
 Validation should cover settling on flat ground, wheel contact, spring/damper response, throttle acceleration, reverse, neutral free-rev, gear shifts, engine braking, braking while cornering, and FWD/RWD/AWD torque distribution.
