@@ -25,6 +25,7 @@ extends Resource
 @export var can_steer: bool = false
 ## Wheels sharing a drive_group use the same differential (typically front or rear).
 @export var drive_group: StringName = &"rear"
+@export var axle_group: StringName = &"rear"
 @export_range(0.0, 1.0, 0.01) var drive_weight: float = 0.0
 @export_range(0.0, 1.0, 0.01) var brake_weight: float = 1.0
 ## Maximum brake torque applied at this wheel (N·m).
