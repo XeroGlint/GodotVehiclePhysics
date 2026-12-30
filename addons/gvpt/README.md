@@ -6,10 +6,13 @@ GVPT is an experimental, modular raycast vehicle-physics addon for **Godot 4.8**
 
 - Per-wheel raycast suspension with spring and damper forces.
 - Wheel rotational inertia and angular velocity.
-- Longitudinal normalized slip-ratio approximation and lateral tire response.
+- Configurable linear or simplified Pacejka-style tire response, slip angle, load sensitivity, relaxation, and camber thrust.
 - Combined tire-force limit (simplified friction circle).
 - Configurable engine torque curve, gears, final drive, clutch input, and shift interruption.
-- Per-wheel drive/brake weights and front/rear differential torque-bias approximations.
+- Toe/camber alignment, anti-roll bars, per-wheel drive/brake weights, and differential approximations.
+- Optional ABS/TCS/ESC assists and aerodynamic modules.
+- Engine thermal, turbo/supercharger, clutch-capacity, and torque-converter approximations.
+- Component damage/repair API and CSV telemetry recorder.
 - Surface grip profiles selected by collider metadata.
 - Per-wheel and powertrain telemetry signals.
 
@@ -21,7 +24,7 @@ Attach `vehicle/gvpt_vehicle.gd` to a `RigidBody3D` chassis. Assign wheel, engin
 
 ## Important status notice
 
-This addon is under active development. The tire and differential systems are approximations, not a complete vehicle solver. It has not been declared runtime-validated until the demo and validation checklist have been run in Godot 4.8. Test it in a copy of your project before relying on it.
+This addon is under active development. The tire, stability, aerodynamic, damage, and drivetrain systems are configurable approximations, not OEM-calibrated vehicle solvers. It has not been declared runtime-validated until the demo and validation checklist have been run in Godot 4.8. Test it in a copy of your project before relying on it.
 
 ## License
 
