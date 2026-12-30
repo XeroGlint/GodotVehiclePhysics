@@ -41,6 +41,8 @@ signal powertrain_telemetry_updated(telemetry: Dictionary)
 @export_range(0.0, 1.0, 0.01) var clutch_pedal_input: float = 0.0
 
 var engine_rpm: float = 850.0
+var engine_temperature_c: float = 25.0
+var turbo_spool: float = 0.0
 var current_gear: int = 2
 var current_engine_torque_nm: float = 0.0
 var current_wheel_torque_nm: float = 0.0
@@ -58,6 +60,7 @@ func _ready() -> void:
 	if transmission_config == null:
 		transmission_config = GVPTTransmissionConfig.new()
 	engine_rpm = engine_config.idle_rpm
+	engine_temperature_c = engine_config.ambient_temperature_c
 	current_gear = 2 if transmission_config.gear_ratios.size() > 2 else 1
 	wheel_angular_velocities.resize(wheel_configs.size())
 	tire_force_history.resize(wheel_configs.size())
@@ -370,6 +373,12 @@ func _update_powertrain(delta: float, body_transform: Transform3D, linear_veloci
 	var free_rev_target: float = lerpf(engine_config.idle_rpm, engine_config.redline_rpm, throttle_input)
 	var rpm_target: float = lerpf(free_rev_target, coupled_rpm, clutch_engagement if absf(gear_ratio) > 0.001 else 0.0)
 	engine_rpm = move_toward(engine_rpm, clampf(rpm_target, engine_config.idle_rpm, engine_config.redline_rpm), maxf(engine_config.rpm_response_rate, 0.0) * delta)
+	var thermal_load: float = throttle_input * engine_config.heat_rate_c_per_second
+	var cooling: float = maxf(engine_temperature_c - engine_config.ambient_temperature_c, 0.0) * engine_config.cooling_rate_per_second * (1.0 + absf(vehicle_speed) * engine_config.speed_cooling_factor)
+	engine_temperature_c = maxf(engine_config.ambient_temperature_c, engine_temperature_c + (thermal_load - cooling) * delta)
+	var turbo_target: float = throttle_input * clampf(normalized_rpm if "normalized_rpm" in locals() else inverse_lerp(engine_config.idle_rpm, engine_config.redline_rpm, engine_rpm), 0.0, 1.0) if engine_config.turbo_enabled else 0.0
+	var turbo_rate: float = engine_config.turbo_spool_rate if turbo_target > turbo_spool else engine_config.turbo_unspool_rate
+	turbo_spool = move_toward(turbo_spool, turbo_target, maxf(turbo_rate, 0.0) * delta)
 
 	if transmission_config.automatic and shift_timer <= 0.0:
 		if current_gear >= 2 and engine_rpm >= transmission_config.upshift_rpm:
@@ -383,10 +392,19 @@ func _update_powertrain(delta: float, body_transform: Transform3D, linear_veloci
 		torque_multiplier = clampf(engine_config.torque_curve.sample(normalized_rpm), 0.0, 1.0)
 	else:
 		torque_multiplier = clampf(1.0 - pow((normalized_rpm - 0.55) / 0.8, 2.0) * 0.25, 0.55, 1.0)
-	current_engine_torque_nm = engine_config.peak_torque_nm * torque_multiplier * throttle_input * damage_state.engine_health * damage_state.transmission_health
+	var temperature_factor: float = 1.0
+	if engine_temperature_c > engine_config.overheat_start_c:
+		temperature_factor = 1.0 - inverse_lerp(engine_config.overheat_start_c, maxf(engine_config.overheat_cutoff_c, engine_config.overheat_start_c + 1.0), engine_temperature_c)
+	var forced_induction_multiplier: float = 1.0 + (turbo_spool * engine_config.turbo_max_torque_bonus) + (engine_config.supercharger_torque_bonus if engine_config.supercharger_enabled else 0.0)
+	current_engine_torque_nm = engine_config.peak_torque_nm * torque_multiplier * throttle_input * damage_state.engine_health * damage_state.transmission_health * clampf(temperature_factor, 0.0, 1.0) * forced_induction_multiplier
 	var wheel_torque: float = 0.0
 	if absf(gear_ratio) > 0.001 and shift_timer <= 0.0:
-		wheel_torque = current_engine_torque_nm * gear_ratio * transmission_config.final_drive_ratio * transmission_config.drivetrain_efficiency * clutch_engagement
+		var clutch_torque: float = minf(current_engine_torque_nm, transmission_config.clutch_capacity_nm) * clutch_engagement
+		var converter_multiplier: float = 1.0
+		if transmission_config.automatic and transmission_config.torque_converter_enabled:
+			var speed_ratio: float = clampf(absf(vehicle_speed) / maxf(transmission_config.converter_stall_speed_rpm * TAU / 60.0 * 0.35, 0.1), 0.0, 1.0)
+			converter_multiplier = lerpf(transmission_config.converter_max_torque_multiplication, 1.0, speed_ratio)
+		wheel_torque = clutch_torque * converter_multiplier * gear_ratio * transmission_config.final_drive_ratio * transmission_config.drivetrain_efficiency
 		if throttle_input <= 0.02 and absf(vehicle_speed) > 0.2:
 			var engine_braking_torque: float = engine_config.peak_torque_nm * engine_config.engine_braking * absf(gear_ratio) * transmission_config.final_drive_ratio * transmission_config.drivetrain_efficiency * clutch_engagement
 			wheel_torque -= signf(vehicle_speed) * engine_braking_torque
@@ -400,7 +418,9 @@ func _update_powertrain(delta: float, body_transform: Transform3D, linear_veloci
 		"gear_ratio": gear_ratio,
 		"clutch_engagement": clutch_engagement,
 		"shifting": shift_timer > 0.0,
-		"vehicle_speed_mps": vehicle_speed
+		"vehicle_speed_mps": vehicle_speed,
+		"engine_temperature_c": engine_temperature_c,
+		"turbo_spool": turbo_spool
 	}
 	return wheel_torque
 
