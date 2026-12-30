@@ -230,6 +230,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		wheel_telemetry.append({
 			"wheel_name": wheel_config.name,
 			"axle_group": wheel_config.axle_group,
+			"toe_degrees": wheel_config.toe_degrees,
+			"camber_degrees": wheel_config.camber_degrees,
 			"mount_x": wheel_config.mount_position.x,
 			"grounded": true,
 			"contact_position": contact_position,
@@ -429,13 +431,15 @@ func _calculate_tire_force(body_transform: Transform3D, contact_velocity: Vector
 	if not tire_forces_enabled or normal_load_estimate <= 0.0:
 		return result
 
-	var steer_angle: float = deg_to_rad(_effective_steering_input * max_steering_angle_degrees) if wheel_config.can_steer else 0.0
+	var steer_angle: float = deg_to_rad((_effective_steering_input * max_steering_angle_degrees if wheel_config.can_steer else 0.0) + wheel_config.toe_degrees)
 	# Positive steering input is defined as steering toward the vehicle's right (+X).
 	var wheel_forward: Vector3 = (-body_transform.basis.z).rotated(suspension_up, -steer_angle)
 	wheel_forward = (wheel_forward - contact_normal * wheel_forward.dot(contact_normal)).normalized()
 	if wheel_forward.length_squared() < 0.0001:
 		return result
 	var wheel_right: Vector3 = wheel_forward.cross(contact_normal).normalized()
+	wheel_right = wheel_right.rotated(wheel_forward, deg_to_rad(wheel_config.camber_degrees))
+	wheel_right = (wheel_right - contact_normal * wheel_right.dot(contact_normal)).normalized()
 	var longitudinal_speed: float = contact_velocity.dot(wheel_forward)
 	var lateral_speed: float = contact_velocity.dot(wheel_right)
 	var wheel_surface_speed: float = wheel_angular_velocity * wheel_config.radius
@@ -452,6 +456,7 @@ func _calculate_tire_force(body_transform: Transform3D, contact_velocity: Vector
 	var normalized_lateral_force: float = tire_config.evaluate_lateral(slip_angle)
 	var longitudinal_force: float = normalized_longitudinal_force * normal_load_estimate * load_grip_multiplier * surface_longitudinal_grip
 	var lateral_force: float = normalized_lateral_force * normal_load_estimate * load_grip_multiplier * wheel_config.lateral_grip_multiplier * surface_lateral_grip
+	lateral_force -= sin(deg_to_rad(wheel_config.camber_degrees)) * normal_load_estimate * tire_config.camber_thrust_coefficient
 	if tire_config.model == GVPTTireConfig.Model.LINEAR:
 		longitudinal_force = longitudinal_slip_stiffness * surface_longitudinal_grip * longitudinal_slip_ratio
 		lateral_force = -lateral_stiffness * lateral_speed * wheel_config.lateral_grip_multiplier * surface_lateral_grip
