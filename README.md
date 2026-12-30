@@ -18,6 +18,7 @@ A modular, open-source vehicle physics addon for **Godot 4.8**. GVPT is being de
 - Longitudinal tire force driven by wheel-surface-speed slip, with tire reaction torque fed back into wheel rotation.
 - Per-wheel brake torque and wheel-speed/slip telemetry.
 - Front/rear axle grouping with open, limited-slip-style, and locked-approximation differential torque bias.
+- Surface grip profiles selected through collider metadata (`gvpt_surface_id`), with separate longitudinal and lateral grip multipliers.
 - Runtime input clamping and configuration warnings for common setup errors.
 - Powertrain telemetry continues updating when suspension simulation is disabled.
 
@@ -30,6 +31,10 @@ A modular, open-source vehicle physics addon for **Godot 4.8**. GVPT is being de
 - **R / N:** select reverse / neutral
 
 The demo is configured as rear-wheel drive: front wheels steer and rear wheels receive engine torque. Set drive_weight on wheel resources to configure front-, rear-, or all-wheel-drive torque distribution. Set each driven wheel's drive_group to `front` or `rear`, then assign the corresponding differential resource to the vehicle. Differential locking is currently a simplified speed-based torque-bias approximation. Default gear indices are **0 = reverse, 1 = neutral, 2 = first**, then higher forward gears.
+
+## Surface grip setup
+
+Create `GVPTSurfaceProfile` resources and add them to the vehicle's `surface_profiles` array. Set the contacted collider's metadata key `gvpt_surface_id` to the profile's `surface_id` value (for example, `asphalt`, `gravel`, or `ice`). Colliders without matching metadata use the neutral multiplier of 1.0. The wheel resource's own grip multipliers are still applied.
 
 ## Model limitations
 
