@@ -6,6 +6,7 @@ extends Node3D
 
 var telemetry_label: Label
 var telemetry_recorder: GVPTTelemetryRecorder
+var debug_visualizer: GVPTDebugVisualizer
 
 func _ready() -> void:
 	_create_test_wheels()
@@ -16,6 +17,10 @@ func _ready() -> void:
 	telemetry_recorder.name = "TelemetryRecorder"
 	add_child(telemetry_recorder)
 	telemetry_recorder.attach(vehicle)
+	debug_visualizer = GVPTDebugVisualizer.new()
+	debug_visualizer.name = "PhysicsDebugVisualizer"
+	add_child(debug_visualizer)
+	debug_visualizer.attach(vehicle)
 	vehicle.powertrain_telemetry_updated.connect(_on_powertrain_telemetry_updated)
 
 func _process(_delta: float) -> void:
@@ -49,6 +54,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			telemetry_recorder.start_recording()
 		KEY_F5:
 			telemetry_recorder.stop_recording()
+		KEY_F6:
+			debug_visualizer.visible = not debug_visualizer.visible
 		KEY_1:
 			vehicle.apply_component_damage(GVPTDamageState.Component.ENGINE, 0.25)
 		KEY_2:
@@ -192,5 +199,5 @@ func _on_powertrain_telemetry_updated(powertrain: Dictionary) -> void:
 		"ON" if vehicle.stability_config.traction_control_enabled else "OFF",
 		"ON" if vehicle.stability_config.stability_control_enabled else "OFF"
 	])
-	lines.append("F4 start CSV recording | F5 stop recording | 1-5 damage components | H repair | W/S throttle/brake | A/D steer | Space handbrake | E/Q shift | R reverse | N neutral")
+	lines.append("F4 start CSV recording | F5 stop recording | F6 toggle force debug | 1-5 damage components | H repair | W/S throttle/brake | A/D steer | Space handbrake | E/Q shift | R reverse | N neutral")
 	telemetry_label.text = "\n".join(lines)
