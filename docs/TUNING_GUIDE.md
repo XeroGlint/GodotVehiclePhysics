@@ -59,7 +59,40 @@ The result is clamped to [-3, 3]. The low-speed reference avoids division instab
 
 These are tuning controls for an approximation. They are not Pacejka coefficients and should not be interpreted as calibrated tire data.
 
-## 5. Engine and transmission
+## 5. Advanced tire model
+
+Assign a `GVPTTireConfig` to the vehicle:
+- `model = LINEAR` preserves the original simple response.
+- `model = PACEJKA_APPROXIMATION` uses configurable B/C/D/E shape parameters for longitudinal slip ratio and lateral slip angle.
+- `load_sensitivity` reduces grip at loads above `reference_load_newtons`.
+- `relaxation_length` smooths force response; zero disables smoothing.
+- `camber_thrust_coefficient` controls the simplified camber contribution.
+
+Start with the default coefficients. Change one axis at a time and compare telemetry. These values are not calibrated for a specific tire.
+
+Wheel toe and camber are configured per wheel. Toe changes the wheel's effective heading; camber rotates its lateral force axis and contributes a simplified camber-thrust term.
+
+## 6. Anti-roll bars and driver assists
+
+Set each wheel's `axle_group` to `front` or `rear`. Configure `front_axle.anti_roll_stiffness` and `rear_axle.anti_roll_stiffness` to couple left/right suspension compression. Start low; excessive stiffness can make one-wheel bumps harsh.
+
+ABS, TCS, and ESC are configured through `GVPTStabilityConfig`. The demo toggles them with F1, F2, and F3. They are game-oriented approximations, so tune thresholds conservatively and test braking and cornering separately.
+
+## 7. Aerodynamics, damage, and modules
+
+Add `GVPTAerodynamicsModule` to `vehicle_modules` and assign a `GVPTAerodynamicsConfig`. Drag grows with speed squared; downforce also grows with speed squared. Check the force scale at your game's top speed.
+
+Use `apply_component_damage(component, amount)` and `repair_component(component, amount)` to change component health. Current damage affects selected performance systems; automatic collision detection and visual deformation are left to the game.
+
+Custom force modules should extend `GVPTVehicleModule` and override `physics_step(vehicle, state)`. Keep expensive work out of per-wheel loops where possible.
+
+## 8. Engine temperature and forced induction
+
+The engine resource includes ambient temperature, heat generation, cooling rate, overheat derating, turbo spool, and supercharger torque bonus. These are deliberately simple approximations. Enable turbo/supercharger only when needed, and check engine temperature telemetry under sustained throttle.
+
+Transmission resources expose clutch torque capacity and an optional automatic torque-converter multiplier. The converter is a speed-difference approximation, not a fluid simulation.
+
+## 9. Engine and transmission
 
 The engine resource provides idle RPM, redline, peak torque, engine braking, RPM response, and an optional torque curve. The curve X axis is normalized RPM (0 to 1), and Y is a torque multiplier (0 to 1).
 
@@ -92,7 +125,7 @@ The demo defines example profiles:
 
 These values are illustrative tuning presets, not measured material properties.
 
-## 8. Validation checklist
+## 12. Validation checklist
 
 Before using GVPT in another project, check all of the following in Godot 4.8:
 
@@ -107,6 +140,14 @@ Before using GVPT in another project, check all of the following in Godot 4.8:
 - [ ] Steering produces the expected direction.
 - [ ] FWD, RWD, and AWD configurations distribute torque to intended wheels.
 - [ ] Surface tags produce distinguishable grip behavior.
+- [ ] Linear and Pacejka-approximation tire modes produce stable, expected force trends.
+- [ ] Slip angle, load sensitivity, and relaxation respond without force spikes.
+- [ ] Anti-roll bars behave symmetrically over one-wheel bumps.
+- [ ] ABS/TCS/ESC can be toggled and do not destabilize the vehicle.
+- [ ] Aerodynamic drag and downforce scale with speed.
+- [ ] Engine temperature, overheat derating, turbo spool, and clutch limits behave as configured.
+- [ ] Component damage reduces the intended system performance and repairs restore it.
+- [ ] CSV telemetry writes a usable file under user://.
 - [ ] No errors or repeated warnings appear in the Output and Debugger panels.
 
 Do not describe a build as validated until this checklist has actually been run.
