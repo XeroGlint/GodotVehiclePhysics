@@ -14,6 +14,8 @@ A modular, open-source vehicle physics addon for **Godot 4.8**. GVPT is being de
 - Engine RPM, configurable torque curve, engine braking, gear ratios, final drive, drivetrain efficiency, clutch pedal input, and timed shifts.
 - Manual shifting and basic automatic RPM-threshold shifting.
 - Per-wheel drive torque distribution through each wheel's drive_weight.
+- Runtime input clamping and configuration warnings for common setup errors.
+- Powertrain telemetry continues updating when suspension simulation is disabled.
 
 ## Demo controls
 
