@@ -1,7 +1,7 @@
 name: Godot 4.8 validation
 
 concurrency:
-  group: gvpt-validation-${{ github.ref }}
+  group: gvpt-validation
   cancel-in-progress: true
 
 on:
