@@ -1,3 +1,4 @@
+class_name GVPTCompactFwdPreset
 extends GVPTVehiclePreset
 ## Economical compact FWD setup for testing traction and understeer.
 
