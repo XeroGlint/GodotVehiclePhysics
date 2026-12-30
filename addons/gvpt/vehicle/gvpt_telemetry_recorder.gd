@@ -37,6 +37,9 @@ func stop_recording() -> void:
 		_file.close()
 		_file = null
 
+func _exit_tree() -> void:
+	stop_recording()
+
 func _physics_process(delta: float) -> void:
 	if not is_recording or target_vehicle == null or _file == null:
 		return
