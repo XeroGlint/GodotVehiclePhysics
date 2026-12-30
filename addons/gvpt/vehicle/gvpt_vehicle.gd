@@ -239,6 +239,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 			"mount_x": wheel_config.mount_position.x,
 			"grounded": true,
 			"contact_position": contact_position,
+			"mount_position_world": mount_world,
 			"contact_normal": contact_normal,
 			"suspension_length": suspension_length,
 			"compression": compression,
