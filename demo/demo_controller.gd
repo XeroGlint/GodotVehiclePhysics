@@ -5,12 +5,17 @@ extends Node3D
 @onready var camera: Camera3D = $Camera3D
 
 var telemetry_label: Label
+var telemetry_recorder: GVPTTelemetryRecorder
 
 func _ready() -> void:
 	_create_test_wheels()
 	_setup_surface_profiles()
 	_create_surface_test_patches()
 	_create_telemetry_overlay()
+	telemetry_recorder = GVPTTelemetryRecorder.new()
+	telemetry_recorder.name = "TelemetryRecorder"
+	add_child(telemetry_recorder)
+	telemetry_recorder.attach(vehicle)
 	vehicle.powertrain_telemetry_updated.connect(_on_powertrain_telemetry_updated)
 
 func _process(_delta: float) -> void:
@@ -40,6 +45,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			vehicle.stability_config.traction_control_enabled = not vehicle.stability_config.traction_control_enabled
 		KEY_F3:
 			vehicle.stability_config.stability_control_enabled = not vehicle.stability_config.stability_control_enabled
+		KEY_F4:
+			telemetry_recorder.start_recording()
+		KEY_F5:
+			telemetry_recorder.stop_recording()
 		KEY_1:
 			vehicle.apply_component_damage(GVPTDamageState.Component.ENGINE, 0.25)
 		KEY_2:
@@ -163,6 +172,7 @@ func _on_powertrain_telemetry_updated(powertrain: Dictionary) -> void:
 			gear_text,
 			" (SHIFTING)" if bool(powertrain.get("shifting", false)) else ""
 		],
+		"Temperature: %.1f C | Turbo spool: %.0f%%" % [float(powertrain.get("engine_temperature_c", 0.0)), float(powertrain.get("turbo_spool", 0.0)) * 100.0],
 		"Wheel telemetry:"
 	]
 	for wheel_data: Dictionary in vehicle.wheel_telemetry:
@@ -177,5 +187,5 @@ func _on_powertrain_telemetry_updated(powertrain: Dictionary) -> void:
 		"ON" if vehicle.stability_config.traction_control_enabled else "OFF",
 		"ON" if vehicle.stability_config.stability_control_enabled else "OFF"
 	])
-	lines.append("1-5 damage components | H repair | W/S throttle/brake | A/D steer | Space handbrake | E/Q shift | R reverse | N neutral")
+	lines.append("F4 start CSV recording | F5 stop recording | 1-5 damage components | H repair | W/S throttle/brake | A/D steer | Space handbrake | E/Q shift | R reverse | N neutral")
 	telemetry_label.text = "\n".join(lines)
