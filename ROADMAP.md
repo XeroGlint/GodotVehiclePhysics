@@ -62,12 +62,14 @@ GVPT is developed in small, testable milestones. A feature is not complete until
 - [ ] Complete motorcycle dynamics, tracked vehicles, trailers, and articulated vehicle modules
 
 ## 5. Release quality
-- [x] Headless checks for slip ratio, grip cap, surface lookup, and differential torque distribution
+- [x] Headless checks for slip ratio, grip cap, surface lookup, differential torque distribution, and preset configuration
+- [x] Headless demo scene and telemetry smoke test
 - [x] Godot 4.8 GitHub Actions validation workflow
 - [x] Documentation and tuning guide
 - [x] Standalone addon README and bundled MIT license
 - [x] Asset Library submission checklist
-- [ ] Example vehicle scenes and vehicle-type presets
+- [x] Starter compact FWD, sports RWD, and rally AWD vehicle presets
+- [ ] Additional example vehicle scenes and vehicle-type presets
 - [ ] Versioned release and compatibility notes
 
 ## Validation gate
