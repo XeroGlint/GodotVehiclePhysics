@@ -2,7 +2,7 @@
 
 A modular, open-source vehicle physics addon for **Godot 4.8**. GVPT is being developed as a reusable foundation for wheeled vehicles, with understandable physics, configurable resources, and in-editor debugging.
 
-> **Status:** Early development. The repository contains raycast suspension, first-pass tire forces, and an initial engine/transmission model. Runtime behavior has not yet been validated in a running Godot 4.8 editor.
+> **Status:** Experimental development build. Advanced tire, suspension, stability, aerodynamics, damage, and powertrain systems are being added. Automated and manual Godot 4.8 validation is still required before a stable release.
 
 ## Current implementation
 
@@ -18,7 +18,15 @@ A modular, open-source vehicle physics addon for **Godot 4.8**. GVPT is being de
 - Longitudinal tire force driven by a bounded normalized slip ratio, with a low-speed stabilizing reference and tire reaction torque fed back into wheel rotation.
 - Per-wheel brake torque and wheel-speed/slip telemetry.
 - Front/rear axle grouping with open, limited-slip-style, and locked-approximation differential torque bias.
+- Configurable linear or simplified Pacejka-style longitudinal/lateral tire curves, slip angle, load sensitivity, relaxation length, and camber thrust.
+- Wheel toe/camber alignment parameters and axle anti-roll bar coupling.
+- Optional ABS, traction control, and yaw-rate stability-assist approximations.
+- Modular vehicle force resources, including quadratic aerodynamic drag and speed-squared downforce.
+- Component health and damage/repair hooks for engine, transmission, suspension, steering, brakes, tires, and body.
+- Engine thermal behavior, overheat torque derating, turbo spool, and supercharger torque bonus.
+- Clutch torque capacity and optional automatic torque-converter multiplication approximation.
 - Surface grip profiles selected through collider metadata (`gvpt_surface_id`), with separate longitudinal and lateral grip multipliers.
+- CSV telemetry recording to `user://gvpt_telemetry.csv`.
 - Runtime input clamping and configuration warnings for common setup errors.
 - Powertrain telemetry continues updating when suspension simulation is disabled.
 
@@ -33,6 +41,9 @@ The demo includes a live telemetry overlay (speed, engine RPM, gear, per-wheel c
 - **Space:** handbrake for non-steering wheels
 - **E / Q:** shift up / shift down
 - **R / N:** select reverse / neutral
+- **F1 / F2 / F3:** toggle ABS / TCS / ESC
+- **F4 / F5:** start / stop CSV telemetry recording
+- **1–5:** apply sample component damage; **H:** repair all components
 
 The demo is configured as rear-wheel drive: front wheels steer and rear wheels receive engine torque. Set drive_weight on wheel resources to configure front-, rear-, or all-wheel-drive torque distribution. Set each driven wheel's drive_group to `front` or `rear`, then assign the corresponding differential resource to the vehicle. Differential locking is currently a simplified speed-based torque-bias approximation. Default gear indices are **0 = reverse, 1 = neutral, 2 = first**, then higher forward gears.
 
@@ -42,7 +53,7 @@ Create `GVPTSurfaceProfile` resources and add them to the vehicle's `surface_pro
 
 ## Model limitations
 
-This is a simplified first powertrain and tire approximation, not a complete production vehicle simulation. The longitudinal tire response uses a bounded normalized slip ratio and a linear force response capped by the friction circle; it is not a Pacejka model. Engine RPM is coupled to estimated vehicle speed rather than individual wheel angular states. The model does not yet include true clutch torque capacity, torque-converter behavior, a physically constrained clutch-pack differential, load sensitivity, tire relaxation, or a Pacejka tire curve. Automatic shifting is basic RPM-threshold logic.
+GVPT now includes a simplified steady-state Pacejka-style tire curve, slip-angle response, load sensitivity, force relaxation, anti-roll bars, optional driver assists, aerodynamic modules, component damage hooks, engine thermal/boost approximations, and a basic clutch/torque-converter model. These are deliberately configurable approximations, not calibrated motorsport or OEM-grade solvers. Engine RPM is still estimated from chassis speed rather than solved from a fully coupled crankshaft/gearbox/clutch system. Differentials remain heuristic torque-bias approximations. ABS/TCS/ESC are game-oriented assists, not safety-certified control systems. Motorcycle, tracked, trailer, and full multi-body vehicle dynamics remain separate future modules.
 
 ## Requirements
 
