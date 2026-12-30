@@ -20,7 +20,10 @@ signal powertrain_telemetry_updated(telemetry: Dictionary)
 @export_group("Tire forces")
 @export var tire_forces_enabled: bool = true
 @export_range(100.0, 30000.0, 100.0) var lateral_stiffness: float = 9000.0
-@export_range(100.0, 30000.0, 100.0) var longitudinal_tire_stiffness: float = 12000.0
+## Longitudinal force response in newtons per unit of normalized slip ratio.
+@export_range(1000.0, 100000.0, 500.0) var longitudinal_slip_stiffness: float = 18000.0
+## Prevents unstable slip-ratio division near standstill (m/s).
+@export_range(0.1, 10.0, 0.1) var minimum_slip_speed_reference: float = 2.0
 @export_range(0.0, 60.0, 1.0) var max_steering_angle_degrees: float = 32.0
 
 @export_group("Controls")
@@ -190,6 +193,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 			"wheel_surface_speed": wheel_angular_velocities[wheel_index] * wheel_config.radius,
 			"longitudinal_speed": tire_result["longitudinal_speed"],
 			"longitudinal_slip_speed": tire_result["longitudinal_slip_speed"],
+			"longitudinal_slip_ratio": tire_result["longitudinal_slip_ratio"],
 			"lateral_speed": tire_result["lateral_speed"],
 			"longitudinal_tire_force": tire_result["longitudinal_force"],
 			"lateral_tire_force": tire_result["lateral_force"],
@@ -364,7 +368,7 @@ func _get_surface_grip(collider: Variant) -> Dictionary:
 	return {"surface_id": surface_id, "longitudinal": 1.0, "lateral": 1.0}
 
 func _calculate_tire_force(body_transform: Transform3D, contact_velocity: Vector3, contact_normal: Vector3, suspension_up: Vector3, wheel_config: GVPTWheelConfig, normal_load_estimate: float, wheel_angular_velocity: float, surface_longitudinal_grip: float, surface_lateral_grip: float) -> Dictionary:
-	var result := {"force": Vector3.ZERO, "longitudinal_speed": 0.0, "longitudinal_slip_speed": 0.0, "lateral_speed": 0.0, "longitudinal_force": 0.0, "lateral_force": 0.0}
+	var result := {"force": Vector3.ZERO, "longitudinal_speed": 0.0, "longitudinal_slip_speed": 0.0, "longitudinal_slip_ratio": 0.0, "lateral_speed": 0.0, "longitudinal_force": 0.0, "lateral_force": 0.0}
 	if not tire_forces_enabled or normal_load_estimate <= 0.0:
 		return result
 
@@ -379,9 +383,13 @@ func _calculate_tire_force(body_transform: Transform3D, contact_velocity: Vector
 	var lateral_speed: float = contact_velocity.dot(wheel_right)
 	var wheel_surface_speed: float = wheel_angular_velocity * wheel_config.radius
 	var longitudinal_slip_speed: float = wheel_surface_speed - longitudinal_speed
+	# Normalize slip by the greater of wheel/vehicle speed. The low-speed reference
+	# prevents division instability around standstill and keeps launch behavior bounded.
+	var slip_reference_speed: float = maxf(maxf(absf(wheel_surface_speed), absf(longitudinal_speed)), maxf(minimum_slip_speed_reference, 0.1))
+	var longitudinal_slip_ratio: float = clampf(longitudinal_slip_speed / slip_reference_speed, -3.0, 3.0)
 
-	# Slip speed drives longitudinal tire force; wheel rotation changes under the reaction torque.
-	var longitudinal_force: float = longitudinal_tire_stiffness * surface_longitudinal_grip * longitudinal_slip_speed
+	# The linear slip-ratio response is capped by the combined tire grip limit below.
+	var longitudinal_force: float = longitudinal_slip_stiffness * surface_longitudinal_grip * longitudinal_slip_ratio
 	var lateral_force: float = -lateral_stiffness * lateral_speed * wheel_config.lateral_grip_multiplier * surface_lateral_grip
 	var normal_alignment: float = maxf(contact_normal.dot(suspension_up), 0.0)
 	var grip_limit: float = normal_load_estimate * normal_alignment * wheel_config.grip_multiplier * minf(surface_longitudinal_grip, surface_lateral_grip)
@@ -394,6 +402,7 @@ func _calculate_tire_force(body_transform: Transform3D, contact_velocity: Vector
 	result["force"] = total_tire_force
 	result["longitudinal_speed"] = longitudinal_speed
 	result["longitudinal_slip_speed"] = longitudinal_slip_speed
+	result["longitudinal_slip_ratio"] = longitudinal_slip_ratio
 	result["lateral_speed"] = lateral_speed
 	result["longitudinal_force"] = longitudinal_force
 	result["lateral_force"] = lateral_force
@@ -411,6 +420,7 @@ func _make_airborne_telemetry(wheel_config: GVPTWheelConfig, wheel_index: int) -
 		"wheel_surface_speed": wheel_angular_velocities[wheel_index] * wheel_config.radius,
 		"longitudinal_speed": 0.0,
 		"longitudinal_slip_speed": 0.0,
+		"longitudinal_slip_ratio": 0.0,
 		"lateral_speed": 0.0,
 		"longitudinal_tire_force": 0.0,
 		"lateral_tire_force": 0.0,
