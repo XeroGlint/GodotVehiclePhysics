@@ -15,7 +15,7 @@ A modular, open-source vehicle physics addon for **Godot 4.8**. GVPT is being de
 - Manual shifting and basic automatic RPM-threshold shifting.
 - Per-wheel drive torque distribution through each wheel's drive_weight.
 - Per-wheel angular velocity and rotational inertia, including airborne wheel spin.
-- Longitudinal tire force driven by wheel-surface-speed slip, with tire reaction torque fed back into wheel rotation.
+- Longitudinal tire force driven by a bounded normalized slip ratio, with a low-speed stabilizing reference and tire reaction torque fed back into wheel rotation.
 - Per-wheel brake torque and wheel-speed/slip telemetry.
 - Front/rear axle grouping with open, limited-slip-style, and locked-approximation differential torque bias.
 - Surface grip profiles selected through collider metadata (`gvpt_surface_id`), with separate longitudinal and lateral grip multipliers.
@@ -38,7 +38,7 @@ Create `GVPTSurfaceProfile` resources and add them to the vehicle's `surface_pro
 
 ## Model limitations
 
-This is a simplified first powertrain and tire approximation, not a complete production vehicle simulation. Engine RPM is coupled to estimated vehicle speed rather than individual wheel angular states. The model does not yet include true clutch torque capacity, torque-converter behavior, a physically constrained clutch-pack differential, a full normalized slip-ratio tire model, load sensitivity, or a Pacejka tire curve. Automatic shifting is basic RPM-threshold logic.
+This is a simplified first powertrain and tire approximation, not a complete production vehicle simulation. The longitudinal tire response uses a bounded normalized slip ratio and a linear force response capped by the friction circle; it is not a Pacejka model. Engine RPM is coupled to estimated vehicle speed rather than individual wheel angular states. The model does not yet include true clutch torque capacity, torque-converter behavior, a physically constrained clutch-pack differential, load sensitivity, tire relaxation, or a Pacejka tire curve. Automatic shifting is basic RPM-threshold logic.
 
 ## Requirements
 
