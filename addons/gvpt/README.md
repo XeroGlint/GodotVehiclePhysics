@@ -10,9 +10,10 @@ GVPT is an experimental, modular raycast vehicle-physics addon for **Godot 4.8**
 - Combined tire-force limit (simplified friction circle).
 - Configurable engine torque curve, gears, final drive, clutch input, and shift interruption.
 - Toe/camber alignment, anti-roll bars, per-wheel drive/brake weights, and differential approximations.
-- Optional ABS/TCS/ESC assists and aerodynamic modules.
+- Optional ABS/TCS/ESC and torque-vectoring approximations.
+- Modular aerodynamic forces and a preliminary motorcycle lean-assist module.
 - Engine thermal, turbo/supercharger, clutch-capacity, and torque-converter approximations.
-- Component damage/repair API and CSV telemetry recorder.
+- Component damage/repair API, optional collision damage, CSV telemetry recorder, and runtime physics visualizer.
 - Surface grip profiles selected by collider metadata.
 - Per-wheel and powertrain telemetry signals.
 
