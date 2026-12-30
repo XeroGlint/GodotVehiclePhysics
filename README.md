@@ -10,7 +10,7 @@ A modular, open-source vehicle physics addon for **Godot 4.8**. GVPT is being de
 - Per-wheel downward raycasts, Hooke's-law spring force, and velocity-based damper force.
 - Suspension forces applied at wheel contact points, allowing chassis pitch and roll.
 - Per-wheel contact and force telemetry.
-- Initial lateral tire resistance and service/handbrake braking, limited by a simplified friction circle.
+- Lateral and longitudinal tire forces with combined friction-circle limiting.
 - Engine RPM, configurable torque curve, engine braking, gear ratios, final drive, drivetrain efficiency, clutch pedal input, and timed shifts.
 - Manual shifting and basic automatic RPM-threshold shifting.
 - Per-wheel drive torque distribution through each wheel's drive_weight.
