@@ -370,6 +370,8 @@ func _update_powertrain(delta: float, body_transform: Transform3D, linear_veloci
 			coupled_rpm = maxf(coupled_rpm, engine_config.idle_rpm)
 
 	var clutch_engagement: float = 1.0 - clutch_pedal_input
+	if transmission_config.automatic and transmission_config.torque_converter_enabled:
+		clutch_engagement = 1.0
 	if shift_timer > 0.0:
 		clutch_engagement = 0.0
 	var free_rev_target: float = lerpf(engine_config.idle_rpm, engine_config.redline_rpm, throttle_input)
