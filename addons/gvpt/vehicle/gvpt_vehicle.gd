@@ -22,7 +22,11 @@ signal component_damaged(component: int, remaining_health: float)
 @export var torque_vectoring_config: GVPTTorqueVectoringConfig
 
 @export_group("Collision damage")
-@export var collision_damage_enabled: bool = false
+@export var collision_damage_enabled: bool = false:
+	set(value):
+		collision_damage_enabled = value
+		if is_inside_tree():
+			_configure_collision_damage_monitor()
 @export_range(1.0, 50.0, 0.5) var collision_damage_threshold_mps: float = 12.0
 @export_range(0.0, 0.2, 0.001) var collision_damage_per_mps: float = 0.02
 @export_range(0.0, 10.0, 0.1) var collision_damage_cooldown: float = 1.0
@@ -89,11 +93,7 @@ func _ready() -> void:
 		rear_axle.axle_group = &"rear"
 	if torque_vectoring_config == null:
 		torque_vectoring_config = GVPTTorqueVectoringConfig.new()
-	if collision_damage_enabled:
-		contact_monitor = true
-		max_contacts_reported = maxi(max_contacts_reported, 4)
-		if not body_entered.is_connected(_on_collision_body_entered):
-			body_entered.connect(_on_collision_body_entered)
+	_configure_collision_damage_monitor()
 	_validate_configuration()
 
 func _validate_configuration() -> void:
@@ -555,6 +555,15 @@ func apply_component_damage(component: GVPTDamageState.Component, amount: float)
 	var remaining_health: float = damage_state.apply_damage(component, amount)
 	component_damaged.emit(component, remaining_health)
 	return remaining_health
+
+func _configure_collision_damage_monitor() -> void:
+	contact_monitor = collision_damage_enabled
+	if collision_damage_enabled:
+		max_contacts_reported = maxi(max_contacts_reported, 4)
+		if not body_entered.is_connected(_on_collision_body_entered):
+			body_entered.connect(_on_collision_body_entered)
+	elif body_entered.is_connected(_on_collision_body_entered):
+		body_entered.disconnect(_on_collision_body_entered)
 
 func _on_collision_body_entered(_body: Node) -> void:
 	if not collision_damage_enabled or _collision_damage_cooldown_timer > 0.0:
