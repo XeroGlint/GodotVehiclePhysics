@@ -16,6 +16,7 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	_setup_surface_profiles()
 	_create_surface_test_patches()
+	_create_damage_visuals()
 	_create_telemetry_overlay()
 	telemetry_recorder = GVPTTelemetryRecorder.new()
 	telemetry_recorder.name = "TelemetryRecorder"
@@ -76,6 +77,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			vehicle.apply_component_damage(GVPTDamageState.Component.BRAKES, 0.25)
 		KEY_5:
 			vehicle.apply_component_damage(GVPTDamageState.Component.TIRES, 0.25)
+		KEY_6:
+			vehicle.apply_component_damage(GVPTDamageState.Component.BODY, 0.25)
 		KEY_H:
 			vehicle.repair_component(GVPTDamageState.Component.ENGINE, 1.0)
 			vehicle.repair_component(GVPTDamageState.Component.TRANSMISSION, 1.0)
@@ -119,6 +122,40 @@ func _setup_surface_profiles() -> void:
 	vehicle.stability_config.traction_control_enabled = true
 	vehicle.stability_config.stability_control_enabled = true
 	$Ground.set_meta(&"gvpt_surface_id", &"asphalt")
+
+func _create_damage_visuals() -> void:
+	var bumper := Node3D.new()
+	bumper.name = "FrontBumper"
+	bumper.position = Vector3(0.0, -0.05, -1.8)
+	vehicle.add_child(bumper)
+	var bumper_mesh := MeshInstance3D.new()
+	var bumper_box := BoxMesh.new()
+	bumper_box.size = Vector3(1.7, 0.22, 0.28)
+	bumper_mesh.mesh = bumper_box
+	var bumper_material := StandardMaterial3D.new()
+	bumper_material.albedo_color = Color(0.12, 0.13, 0.15)
+	bumper_material.metallic = 0.7
+	bumper_material.roughness = 0.45
+	bumper_mesh.material_override = bumper_material
+	bumper.add_child(bumper_mesh)
+
+	var damage_visuals := GVPTDamageVisualController.new()
+	damage_visuals.name = "DamageVisualController"
+	var chassis_binding := GVPTDamageVisualBinding.new()
+	chassis_binding.component = GVPTDamageState.Component.BODY
+	chassis_binding.target_path = NodePath("ChassisVisual")
+	chassis_binding.deformation_scale = Vector3(0.1, 0.025, 0.08)
+	chassis_binding.deformation_rotation_degrees = Vector3(0.0, 0.0, 2.0)
+	var bumper_binding := GVPTDamageVisualBinding.new()
+	bumper_binding.component = GVPTDamageState.Component.BODY
+	bumper_binding.target_path = NodePath("FrontBumper")
+	bumper_binding.deformation_scale = Vector3(0.05, 0.0, 0.0)
+	bumper_binding.detach_on_destroy = true
+	bumper_binding.detach_health_threshold = 0.1
+	bumper_binding.detach_impulse = Vector3(0.0, 1.5, -3.0)
+	damage_visuals.bindings = [chassis_binding, bumper_binding]
+	vehicle.add_child(damage_visuals)
+	damage_visuals.attach(vehicle)
 
 func _create_surface_test_patches() -> void:
 	# Drive forward (-Z) to cross the three tagged test surfaces.
@@ -187,5 +224,5 @@ func _on_powertrain_telemetry_updated(powertrain: Dictionary) -> void:
 		"ON" if vehicle.stability_config.stability_control_enabled else "OFF",
 		"ON" if vehicle.torque_vectoring_config.enabled else "OFF"
 	])
-	lines.append("F4 CSV start | F5 stop | F6 force debug | F7 torque vectoring | F8 auto/manual | C clutch | 1-5 damage | H repair | W/S throttle/brake | A/D steer | Space handbrake | E/Q shift | R reverse | N neutral")
+	lines.append("F4 CSV start | F5 stop | F6 force debug | F7 torque vectoring | F8 auto/manual | C clutch | 1-6 damage | H repair | W/S throttle/brake | A/D steer | Space handbrake | E/Q shift | R reverse | N neutral")
 	telemetry_label.text = "\n".join(lines)
