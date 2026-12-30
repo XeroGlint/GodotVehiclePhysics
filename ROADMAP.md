@@ -5,13 +5,16 @@ GVPT is developed in small, testable milestones. A feature is not considered com
 ## 0. Repository foundation
 - [x] Godot 4.8 project configuration
 - [x] MIT license and project documentation
-- [ ] Addon registration and demo scene
+- [x] Addon registration and demo scene
 
 ## 1. Suspension foundation
-- [ ] Wheel configuration resource
-- [ ] Raycast contact detection
-- [ ] Spring and damper force model
-- [ ] Four-wheel test vehicle and suspension telemetry
+- [x] Wheel configuration resource
+- [x] Raycast contact detection
+- [x] Spring and damper force model
+- [x] Four-wheel test vehicle scene
+- [x] Per-wheel suspension telemetry
+- [ ] Validate runtime stability in Godot 4.8
+- [ ] Add in-scene force/contact debug visualization
 
 ## 2. Tire and chassis behavior
 - [ ] Longitudinal and lateral tire forces
