@@ -11,6 +11,7 @@ signal powertrain_telemetry_updated(telemetry: Dictionary)
 @export var transmission_config: GVPTTransmissionConfig
 @export var front_differential: GVPTDifferentialConfig
 @export var rear_differential: GVPTDifferentialConfig
+@export var surface_profiles: Array[GVPTSurfaceProfile] = []
 
 @export_group("Suspension")
 @export_flags_3d_physics var suspension_collision_mask: int = 1
@@ -167,7 +168,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		var total_suspension_force: float = maxf(spring_force + damper_force, 0.0)
 		state.apply_force(suspension_up * total_suspension_force, contact_offset)
 
-		var tire_result: Dictionary = _calculate_tire_force(body_transform, contact_velocity, contact_normal, suspension_up, wheel_config, total_suspension_force, wheel_angular_velocities[wheel_index])
+		var surface_data: Dictionary = _get_surface_grip(hit.get("collider"))
+		var tire_result: Dictionary = _calculate_tire_force(body_transform, contact_velocity, contact_normal, suspension_up, wheel_config, total_suspension_force, wheel_angular_velocities[wheel_index], surface_data["longitudinal"], surface_data["lateral"])
 		var tire_force: Vector3 = tire_result["force"]
 		if tire_force.length_squared() > 0.0:
 			state.apply_force(tire_force, contact_offset)
@@ -191,7 +193,10 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 			"lateral_speed": tire_result["lateral_speed"],
 			"longitudinal_tire_force": tire_result["longitudinal_force"],
 			"lateral_tire_force": tire_result["lateral_force"],
-			"tire_force": tire_force
+			"tire_force": tire_force,
+			"surface_id": surface_data["surface_id"],
+			"surface_longitudinal_grip": surface_data["longitudinal"],
+			"surface_lateral_grip": surface_data["lateral"]
 		})
 
 	suspension_telemetry_updated.emit(wheel_telemetry)
@@ -345,7 +350,20 @@ func _get_current_gear_ratio() -> float:
 		return 0.0
 	return transmission_config.gear_ratios[current_gear]
 
-func _calculate_tire_force(body_transform: Transform3D, contact_velocity: Vector3, contact_normal: Vector3, suspension_up: Vector3, wheel_config: GVPTWheelConfig, normal_load_estimate: float, wheel_angular_velocity: float) -> Dictionary:
+func _get_surface_grip(collider: Variant) -> Dictionary:
+	var surface_id: StringName = &"default"
+	if collider is Object and collider.has_meta(&"gvpt_surface_id"):
+		surface_id = StringName(str(collider.get_meta(&"gvpt_surface_id")))
+	for profile: GVPTSurfaceProfile in surface_profiles:
+		if profile != null and profile.surface_id == surface_id:
+			return {
+				"surface_id": surface_id,
+				"longitudinal": maxf(profile.longitudinal_grip_multiplier, 0.0),
+				"lateral": maxf(profile.lateral_grip_multiplier, 0.0)
+			}
+	return {"surface_id": surface_id, "longitudinal": 1.0, "lateral": 1.0}
+
+func _calculate_tire_force(body_transform: Transform3D, contact_velocity: Vector3, contact_normal: Vector3, suspension_up: Vector3, wheel_config: GVPTWheelConfig, normal_load_estimate: float, wheel_angular_velocity: float, surface_longitudinal_grip: float, surface_lateral_grip: float) -> Dictionary:
 	var result := {"force": Vector3.ZERO, "longitudinal_speed": 0.0, "longitudinal_slip_speed": 0.0, "lateral_speed": 0.0, "longitudinal_force": 0.0, "lateral_force": 0.0}
 	if not tire_forces_enabled or normal_load_estimate <= 0.0:
 		return result
@@ -363,10 +381,10 @@ func _calculate_tire_force(body_transform: Transform3D, contact_velocity: Vector
 	var longitudinal_slip_speed: float = wheel_surface_speed - longitudinal_speed
 
 	# Slip speed drives longitudinal tire force; wheel rotation changes under the reaction torque.
-	var longitudinal_force: float = longitudinal_tire_stiffness * longitudinal_slip_speed
-	var lateral_force: float = -lateral_stiffness * lateral_speed * wheel_config.lateral_grip_multiplier
+	var longitudinal_force: float = longitudinal_tire_stiffness * surface_longitudinal_grip * longitudinal_slip_speed
+	var lateral_force: float = -lateral_stiffness * lateral_speed * wheel_config.lateral_grip_multiplier * surface_lateral_grip
 	var normal_alignment: float = maxf(contact_normal.dot(suspension_up), 0.0)
-	var grip_limit: float = normal_load_estimate * normal_alignment * wheel_config.grip_multiplier
+	var grip_limit: float = normal_load_estimate * normal_alignment * wheel_config.grip_multiplier * minf(surface_longitudinal_grip, surface_lateral_grip)
 	var combined_force := Vector2(longitudinal_force, lateral_force)
 	if combined_force.length() > grip_limit and combined_force.length() > 0.0:
 		combined_force = combined_force.normalized() * grip_limit
