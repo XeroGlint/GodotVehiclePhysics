@@ -17,6 +17,7 @@ A modular, open-source vehicle physics addon for **Godot 4.8**. GVPT is being de
 - Per-wheel angular velocity and rotational inertia, including airborne wheel spin.
 - Longitudinal tire force driven by wheel-surface-speed slip, with tire reaction torque fed back into wheel rotation.
 - Per-wheel brake torque and wheel-speed/slip telemetry.
+- Front/rear axle grouping with open, limited-slip-style, and locked-approximation differential torque bias.
 - Runtime input clamping and configuration warnings for common setup errors.
 - Powertrain telemetry continues updating when suspension simulation is disabled.
 
@@ -28,11 +29,11 @@ A modular, open-source vehicle physics addon for **Godot 4.8**. GVPT is being de
 - **E / Q:** shift up / shift down
 - **R / N:** select reverse / neutral
 
-The demo is configured as rear-wheel drive: front wheels steer and rear wheels receive engine torque. Set drive_weight on wheel resources to configure front-, rear-, or all-wheel-drive torque distribution. Default gear indices are **0 = reverse, 1 = neutral, 2 = first**, then higher forward gears.
+The demo is configured as rear-wheel drive: front wheels steer and rear wheels receive engine torque. Set drive_weight on wheel resources to configure front-, rear-, or all-wheel-drive torque distribution. Set each driven wheel's drive_group to `front` or `rear`, then assign the corresponding differential resource to the vehicle. Differential locking is currently a simplified speed-based torque-bias approximation. Default gear indices are **0 = reverse, 1 = neutral, 2 = first**, then higher forward gears.
 
 ## Model limitations
 
-This is a simplified first powertrain and tire approximation, not a complete production vehicle simulation. Engine RPM is coupled to estimated vehicle speed rather than individual wheel angular states. The model does not yet include wheel rotational inertia, true clutch torque capacity, torque-converter behavior, differential locking, a full slip-ratio tire model, load sensitivity, or a Pacejka tire curve. Automatic shifting is basic RPM-threshold logic.
+This is a simplified first powertrain and tire approximation, not a complete production vehicle simulation. Engine RPM is coupled to estimated vehicle speed rather than individual wheel angular states. The model does not yet include true clutch torque capacity, torque-converter behavior, a physically constrained clutch-pack differential, a full normalized slip-ratio tire model, load sensitivity, or a Pacejka tire curve. Automatic shifting is basic RPM-threshold logic.
 
 ## Requirements
 
