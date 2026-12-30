@@ -45,7 +45,7 @@ GVPT is developed in small, testable milestones. A feature is not complete until
 - [x] Slip angle, load sensitivity, tire relaxation, and camber thrust approximation
 - [x] Toe/camber wheel alignment parameters
 - [x] Front/rear anti-roll bar approximation
-- [x] ABS, TCS, and yaw-rate ESC approximations
+- [x] ABS, TCS, yaw-rate ESC, and steering-aware torque-vectoring approximations
 - [x] Modular vehicle force resource architecture
 - [x] Aerodynamic drag and downforce module
 - [x] Component health, damage, and repair hooks
@@ -55,9 +55,11 @@ GVPT is developed in small, testable milestones. A feature is not complete until
 - [x] Live demo telemetry overlay
 - [x] CSV telemetry recorder
 - [x] Runtime suspension/contact/force debug visualization
-- [ ] Collision-driven damage and visual deformation
+- [x] Optional collision-speed-based component damage events
+- [ ] Visual deformation and detachable parts
 - [ ] Physically constrained differentials and full gearbox inertia
-- [ ] Motorcycle, tracked, trailer, and articulated vehicle modules
+- [x] Preliminary motorcycle lean-assist module
+- [ ] Complete motorcycle dynamics, tracked vehicles, trailers, and articulated vehicle modules
 
 ## 5. Release quality
 - [x] Headless checks for slip ratio, grip cap, surface lookup, and differential torque distribution
