@@ -1,38 +1,33 @@
 # Godot Vehicle Physics Toolkit (GVPT)
 
-A modular, open-source vehicle physics addon for **Godot 4.8**. GVPT is being developed as a reusable foundation for cars and other wheeled vehicles, with an emphasis on understandable physics, configurable resources, and in-editor debugging.
+A modular, open-source vehicle physics addon for **Godot 4.8**. GVPT is being developed as a reusable foundation for wheeled vehicles, with understandable physics, configurable resources, and in-editor debugging.
 
-> **Status:** Early development. The raycast suspension and initial tire-force approximations are in the repository, alongside a basic four-wheel test scene. Runtime behavior has not yet been validated in a running Godot 4.8 editor.
+> **Status:** Early development. The repository contains raycast suspension, first-pass tire forces, and an initial engine/transmission model. Runtime behavior has not yet been validated in a running Godot 4.8 editor.
 
 ## Current implementation
 
-- Configurable wheel mount positions, wheel radius, suspension travel, spring rate, and compression/rebound damping.
-- Per-wheel downward raycasts against a configurable physics collision mask.
-- Hooke's-law spring force and velocity-based damper force.
-- Suspension forces applied at each wheel contact point, allowing chassis pitch and roll.
-- Per-wheel telemetry containing suspension forces, contact state, wheel-point speed, and tire forces.
+- Configurable wheel mount positions, radius, suspension travel, spring rate, and compression/rebound damping.
+- Per-wheel downward raycasts, Hooke's-law spring force, and velocity-based damper force.
+- Suspension forces applied at wheel contact points, allowing chassis pitch and roll.
+- Per-wheel contact and force telemetry.
 - Initial lateral tire resistance and service/handbrake braking, limited by a simplified friction circle.
-- Basic keyboard-controlled suspension demo.
+- Engine RPM, configurable torque curve, engine braking, gear ratios, final drive, drivetrain efficiency, clutch pedal input, and timed shifts.
+- Manual shifting and basic automatic RPM-threshold shifting.
+- Per-wheel drive torque distribution through each wheel's drive_weight.
 
 ## Demo controls
 
-- **W / S:** throttle placeholder / service brake
-- **A / D:** steering input placeholder (steering/tire forces not implemented yet)
+- **W / S:** throttle / service brake
+- **A / D:** steering
 - **Space:** handbrake for non-steering wheels
+- **E / Q:** shift up / shift down
+- **R / N:** select reverse / neutral
 
-The current demo has suspension and basic tire resistance/braking. It will not accelerate under engine power until the drivetrain milestone is implemented. The tire model is a deliberately simple first approximation, not a Pacejka model.
+The demo is configured as rear-wheel drive: front wheels steer and rear wheels receive engine torque. Set drive_weight on wheel resources to configure front-, rear-, or all-wheel-drive torque distribution. Default gear indices are **0 = reverse, 1 = neutral, 2 = first**, then higher forward gears.
 
-## Planned features
+## Model limitations
 
-- Longitudinal and lateral tire forces, braking, traction, and wheel slip
-- Engine torque curves and RPM simulation
-- Manual and automatic transmissions
-- Front-, rear-, and all-wheel drive
-- Differentials and configurable torque distribution
-- Surface profiles for asphalt, gravel, dirt, mud, and wet roads
-- Drifting, handbrake behavior, and wheel-slip feedback
-- Vehicle damage and repair hooks
-- Runtime telemetry and physics debug visualization
+This is a simplified first powertrain and tire approximation, not a complete production vehicle simulation. Engine RPM is coupled to estimated vehicle speed rather than individual wheel angular states. The model does not yet include wheel rotational inertia, true clutch torque capacity, torque-converter behavior, differential locking, a full slip-ratio tire model, load sensitivity, or a Pacejka tire curve. Automatic shifting is basic RPM-threshold logic.
 
 ## Requirements
 
@@ -41,7 +36,7 @@ The current demo has suspension and basic tire resistance/braking. It will not a
 
 ## Installation
 
-During development, clone this repository and copy the `addons/gvpt` directory into your Godot project. Enable **Project > Project Settings > Plugins > Godot Vehicle Physics Toolkit**.
+Clone this repository and copy the addons/gvpt directory into your Godot project. Enable **Project > Project Settings > Plugins > Godot Vehicle Physics Toolkit**.
 
 ## Development principles
 
@@ -53,4 +48,4 @@ During development, clone this repository and copy the `addons/gvpt` directory i
 
 ## License
 
-GVPT is released under the MIT License. See [LICENSE](LICENSE).
+GVPT is released under the MIT License. See LICENSE.
