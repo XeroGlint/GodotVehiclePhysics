@@ -20,9 +20,9 @@ A modular, open-source vehicle physics addon for **Godot 4.8**. GVPT is being de
 - Front/rear axle grouping with open, limited-slip-style, and locked-approximation differential torque bias.
 - Configurable linear or simplified Pacejka-style longitudinal/lateral tire curves, slip angle, load sensitivity, relaxation length, and camber thrust.
 - Wheel toe/camber alignment parameters and axle anti-roll bar coupling.
-- Optional ABS, traction control, and yaw-rate stability-assist approximations.
+- Optional ABS, traction control, yaw-rate stability-assist, and steering-aware torque-vectoring approximations.
 - Modular vehicle force resources, including quadratic aerodynamic drag and speed-squared downforce.
-- Component health and damage/repair hooks for engine, transmission, suspension, steering, brakes, tires, and body.
+- Component health and damage/repair hooks for engine, transmission, suspension, steering, brakes, tires, and body, plus optional collision-triggered damage.
 - Engine thermal behavior, overheat torque derating, turbo spool, and supercharger torque bonus.
 - Clutch torque capacity and optional automatic torque-converter multiplication approximation.
 - Surface grip profiles selected through collider metadata (`gvpt_surface_id`), with separate longitudinal and lateral grip multipliers.
@@ -44,6 +44,7 @@ The demo includes a live telemetry overlay (speed, engine RPM, engine temperatur
 - **F1 / F2 / F3:** toggle ABS / TCS / ESC
 - **F4 / F5:** start / stop CSV telemetry recording
 - **F6:** toggle suspension/contact/force visualization
+- **F7:** toggle torque vectoring
 - **1–5:** apply sample component damage; **H:** repair all components
 
 The demo is configured as rear-wheel drive: front wheels steer and rear wheels receive engine torque. Set drive_weight on wheel resources to configure front-, rear-, or all-wheel-drive torque distribution. Set each driven wheel's drive_group to `front` or `rear`, then assign the corresponding differential resource to the vehicle. Differential locking is currently a simplified speed-based torque-bias approximation. Default gear indices are **0 = reverse, 1 = neutral, 2 = first**, then higher forward gears.
@@ -54,7 +55,7 @@ Create `GVPTSurfaceProfile` resources and add them to the vehicle's `surface_pro
 
 ## Model limitations
 
-GVPT now includes a simplified steady-state Pacejka-style tire curve, slip-angle response, load sensitivity, force relaxation, anti-roll bars, optional driver assists, aerodynamic modules, component damage hooks, engine thermal/boost approximations, and a basic clutch/torque-converter model. These are deliberately configurable approximations, not calibrated motorsport or OEM-grade solvers. Engine RPM is estimated from driven-wheel angular speed; crankshaft inertia and a fully coupled gearbox/clutch solver are not implemented. Differentials remain heuristic torque-bias approximations. ABS/TCS/ESC are game-oriented assists, not safety-certified control systems. Motorcycle, tracked, trailer, and full multi-body vehicle dynamics remain separate future modules.
+GVPT now includes a simplified steady-state Pacejka-style tire curve, slip-angle response, load sensitivity, force relaxation, anti-roll bars, optional driver assists, aerodynamic modules, component damage hooks, engine thermal/boost approximations, and a basic clutch/torque-converter model. These are deliberately configurable approximations, not calibrated motorsport or OEM-grade solvers. Engine RPM is estimated from driven-wheel angular speed; crankshaft inertia and a fully coupled gearbox/clutch solver are not implemented. Differentials remain heuristic torque-bias approximations. ABS/TCS/ESC are game-oriented assists, not safety-certified control systems. A preliminary motorcycle lean-assist module is included, but complete motorcycle dynamics, tracked vehicles, trailers, and articulated multi-body systems remain separate future modules.
 
 ## Requirements
 
