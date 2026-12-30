@@ -9,7 +9,7 @@ var telemetry_recorder: GVPTTelemetryRecorder
 var debug_visualizer: GVPTDebugVisualizer
 
 func _enter_tree() -> void:
-	vehicle = get_node("Vehicle")
+	vehicle = get_node("Vehicle") as GVPTVehicle
 	_create_test_wheels()
 
 func _ready() -> void:
