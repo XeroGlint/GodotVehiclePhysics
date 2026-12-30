@@ -396,7 +396,10 @@ func _update_powertrain(delta: float, body_transform: Transform3D, linear_veloci
 	if shift_timer > 0.0:
 		clutch_engagement = 0.0
 	var free_rev_target: float = lerpf(engine_config.idle_rpm, engine_config.redline_rpm, throttle_input)
-	var rpm_target: float = lerpf(free_rev_target, coupled_rpm, clutch_engagement if absf(gear_ratio) > 0.001 else 0.0)
+	var rpm_coupling: float = clutch_engagement if absf(gear_ratio) > 0.001 else 0.0
+	if transmission_config.automatic and transmission_config.torque_converter_enabled and absf(gear_ratio) > 0.001:
+		rpm_coupling = clampf((coupled_rpm - engine_config.idle_rpm) / maxf(transmission_config.converter_stall_speed_rpm, 1.0), 0.0, 1.0)
+	var rpm_target: float = lerpf(free_rev_target, coupled_rpm, rpm_coupling)
 	engine_rpm = move_toward(engine_rpm, clampf(rpm_target, engine_config.idle_rpm, engine_config.redline_rpm), maxf(engine_config.rpm_response_rate, 0.0) * delta)
 	var thermal_load: float = throttle_input * engine_config.heat_rate_c_per_second
 	var cooling: float = maxf(engine_temperature_c - engine_config.ambient_temperature_c, 0.0) * engine_config.cooling_rate_per_second * (1.0 + absf(vehicle_speed) * engine_config.speed_cooling_factor)
