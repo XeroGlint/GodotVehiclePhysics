@@ -1,0 +1,21 @@
+# Godot generated project cache and imported assets
+.godot/
+.import/
+
+# Export and editor-generated files
+export.cfg
+export_presets.cfg
+*.translation
+
+# Native build artifacts
+*.dll
+*.so
+*.dylib
+*.pck
+*.zip
+
+# IDE / OS noise
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
