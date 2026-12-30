@@ -9,3 +9,5 @@ extends Resource
 @export_range(0.0, 5.0, 0.01) var downforce_coefficient: float = 0.0
 @export_range(0.1, 10.0, 0.1) var reference_area_square_metres: float = 1.8
 @export var apply_downforce_at_center_of_mass: bool = true
+## Local-space offset from the chassis origin where aerodynamic downforce acts.
+@export var downforce_position_offset_local: Vector3 = Vector3(0.0, 0.0, -0.5)
