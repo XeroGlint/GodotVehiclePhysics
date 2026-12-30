@@ -42,7 +42,7 @@ This is a simplified first powertrain and tire approximation, not a complete pro
 
 ## Installation
 
-Clone this repository and copy the addons/gvpt directory into your Godot project. Enable **Project > Project Settings > Plugins > Godot Vehicle Physics Toolkit**.
+See [docs/INSTALLATION.md](docs/INSTALLATION.md) for step-by-step instructions to open the demo or install the addon into an existing Godot project.
 
 ## Development principles
 
