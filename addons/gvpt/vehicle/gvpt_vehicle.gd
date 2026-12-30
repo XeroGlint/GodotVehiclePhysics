@@ -36,6 +36,8 @@ var current_wheel_torque_nm: float = 0.0
 var shift_timer: float = 0.0
 var powertrain_telemetry: Dictionary = {}
 var wheel_telemetry: Array[Dictionary] = []
+## Signed wheel angular speed in radians per second, indexed like wheel_configs.
+var wheel_angular_velocities: Array[float] = []
 
 func _ready() -> void:
 	if engine_config == null:
@@ -44,6 +46,9 @@ func _ready() -> void:
 		transmission_config = GVPTTransmissionConfig.new()
 	engine_rpm = engine_config.idle_rpm
 	current_gear = 2 if transmission_config.gear_ratios.size() > 2 else 1
+	wheel_angular_velocities.resize(wheel_configs.size())
+	for index: int in range(wheel_angular_velocities.size()):
+		wheel_angular_velocities[index] = 0.0
 	_validate_configuration()
 
 func _validate_configuration() -> void:
@@ -120,9 +125,15 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		if configured_wheel != null and configured_wheel.radius > 0.0:
 			total_drive_weight += configured_wheel.drive_weight
 
-	for wheel_config: GVPTWheelConfig in wheel_configs:
+	for wheel_index: int in range(wheel_configs.size()):
+		var wheel_config: GVPTWheelConfig = wheel_configs[wheel_index]
 		if wheel_config == null or wheel_config.radius <= 0.0:
 			continue
+
+		var wheel_drive_torque: float = 0.0
+		if total_drive_weight > 0.0 and wheel_config.drive_weight > 0.0:
+			wheel_drive_torque = current_wheel_torque_nm * wheel_config.drive_weight / total_drive_weight
+
 		var mount_world: Vector3 = body_transform * wheel_config.mount_position
 		var ray_length: float = wheel_config.suspension_rest_length + wheel_config.suspension_travel + wheel_config.radius
 		var ray_end: Vector3 = mount_world - suspension_up * ray_length
@@ -131,7 +142,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		query.collide_with_bodies = true
 		var hit: Dictionary = space_state.intersect_ray(query)
 		if hit.is_empty():
-			wheel_telemetry.append(_make_airborne_telemetry(wheel_config))
+			_step_wheel_rotation(wheel_index, state.step, wheel_drive_torque, 0.0, 0.0, wheel_config, 0.0)
+			wheel_telemetry.append(_make_airborne_telemetry(wheel_config, wheel_index))
 			continue
 
 		var contact_position: Vector3 = hit["position"]
@@ -152,13 +164,14 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		var total_suspension_force: float = maxf(spring_force + damper_force, 0.0)
 		state.apply_force(suspension_up * total_suspension_force, contact_offset)
 
-		var wheel_drive_force: float = 0.0
-		if total_drive_weight > 0.0 and wheel_config.drive_weight > 0.0:
-			wheel_drive_force = wheel_drive_torque * wheel_config.drive_weight / total_drive_weight / wheel_config.radius
-		var tire_result: Dictionary = _calculate_tire_force(body_transform, contact_velocity, contact_normal, suspension_up, wheel_config, total_suspension_force, wheel_drive_force)
+		var tire_result: Dictionary = _calculate_tire_force(body_transform, contact_velocity, contact_normal, suspension_up, wheel_config, total_suspension_force, wheel_angular_velocities[wheel_index])
 		var tire_force: Vector3 = tire_result["force"]
 		if tire_force.length_squared() > 0.0:
 			state.apply_force(tire_force, contact_offset)
+		var brake_amount: float = brake_input * wheel_config.brake_weight
+		if not wheel_config.can_steer:
+			brake_amount = maxf(brake_amount, handbrake_input * wheel_config.brake_weight)
+		_step_wheel_rotation(wheel_index, state.step, wheel_drive_torque, tire_result["longitudinal_force"], brake_amount, wheel_config, tire_result["longitudinal_speed"])
 
 		wheel_telemetry.append({
 			"wheel_name": wheel_config.name,
@@ -171,7 +184,10 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 			"spring_force": spring_force,
 			"damper_force": damper_force,
 			"total_force": total_suspension_force,
+			"wheel_angular_velocity": wheel_angular_velocities[wheel_index],
+			"wheel_surface_speed": wheel_angular_velocities[wheel_index] * wheel_config.radius,
 			"longitudinal_speed": tire_result["longitudinal_speed"],
+			"longitudinal_slip_speed": tire_result["longitudinal_slip_speed"],
 			"lateral_speed": tire_result["lateral_speed"],
 			"longitudinal_tire_force": tire_result["longitudinal_force"],
 			"lateral_tire_force": tire_result["lateral_force"],
@@ -180,6 +196,25 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 
 	suspension_telemetry_updated.emit(wheel_telemetry)
 	powertrain_telemetry_updated.emit(powertrain_telemetry)
+
+func _step_wheel_rotation(wheel_index: int, delta: float, drive_torque: float, tire_longitudinal_force: float, brake_amount: float, wheel_config: GVPTWheelConfig, longitudinal_speed: float) -> void:
+	if delta <= 0.0 or wheel_config.rotational_inertia <= 0.0:
+		return
+	var angular_velocity: float = wheel_angular_velocities[wheel_index]
+	var brake_torque: float = wheel_config.max_brake_torque_nm * clampf(brake_amount, 0.0, 1.0)
+	var brake_direction: float = signf(angular_velocity)
+	if absf(angular_velocity) < 0.5:
+		brake_direction = signf(longitudinal_speed)
+	if brake_direction == 0.0:
+		brake_direction = signf(drive_torque)
+	brake_torque *= brake_direction
+	# At near-zero wheel speed, brakes hold against drive torque instead of reversing the wheel.
+	if absf(angular_velocity) < 0.5 and brake_amount > 0.0:
+		brake_torque = clampf(brake_torque, -absf(drive_torque), absf(drive_torque))
+	var reaction_torque: float = tire_longitudinal_force * wheel_config.radius
+	var net_torque: float = drive_torque - reaction_torque - brake_torque
+	angular_velocity += (net_torque / wheel_config.rotational_inertia) * delta
+	wheel_angular_velocities[wheel_index] = clampf(angular_velocity, -2000.0, 2000.0)
 
 func _update_powertrain(delta: float, body_transform: Transform3D, linear_velocity: Vector3) -> float:
 	if engine_config == null or transmission_config == null:
@@ -246,28 +281,25 @@ func _get_current_gear_ratio() -> float:
 		return 0.0
 	return transmission_config.gear_ratios[current_gear]
 
-func _calculate_tire_force(body_transform: Transform3D, contact_velocity: Vector3, contact_normal: Vector3, suspension_up: Vector3, wheel_config: GVPTWheelConfig, normal_load_estimate: float, drive_force: float) -> Dictionary:
-	var result := {"force": Vector3.ZERO, "longitudinal_speed": 0.0, "lateral_speed": 0.0, "longitudinal_force": 0.0, "lateral_force": 0.0}
+func _calculate_tire_force(body_transform: Transform3D, contact_velocity: Vector3, contact_normal: Vector3, suspension_up: Vector3, wheel_config: GVPTWheelConfig, normal_load_estimate: float, wheel_angular_velocity: float) -> Dictionary:
+	var result := {"force": Vector3.ZERO, "longitudinal_speed": 0.0, "longitudinal_slip_speed": 0.0, "lateral_speed": 0.0, "longitudinal_force": 0.0, "lateral_force": 0.0}
 	if not tire_forces_enabled or normal_load_estimate <= 0.0:
 		return result
 
 	var steer_angle: float = deg_to_rad(steering_input * max_steering_angle_degrees) if wheel_config.can_steer else 0.0
-	var wheel_forward: Vector3 = (-body_transform.basis.z).rotated(suspension_up, steer_angle)
+	# Positive steering input is defined as steering toward the vehicle's right (+X).
+	var wheel_forward: Vector3 = (-body_transform.basis.z).rotated(suspension_up, -steer_angle)
 	wheel_forward = (wheel_forward - contact_normal * wheel_forward.dot(contact_normal)).normalized()
 	if wheel_forward.length_squared() < 0.0001:
 		return result
 	var wheel_right: Vector3 = wheel_forward.cross(contact_normal).normalized()
 	var longitudinal_speed: float = contact_velocity.dot(wheel_forward)
 	var lateral_speed: float = contact_velocity.dot(wheel_right)
+	var wheel_surface_speed: float = wheel_angular_velocity * wheel_config.radius
+	var longitudinal_slip_speed: float = wheel_surface_speed - longitudinal_speed
 
-	var brake_amount: float = brake_input * wheel_config.brake_weight
-	if not wheel_config.can_steer:
-		brake_amount = maxf(brake_amount, handbrake_input * wheel_config.brake_weight)
-	var brake_force: float = 0.0
-	if absf(longitudinal_speed) > 0.01 and brake_amount > 0.0:
-		brake_force = clampf(-braking_stiffness * longitudinal_speed, -max_brake_force_per_wheel * brake_amount, max_brake_force_per_wheel * brake_amount)
-
-	var longitudinal_force: float = drive_force + brake_force
+	# Slip speed drives longitudinal tire force; wheel rotation changes under the reaction torque.
+	var longitudinal_force: float = braking_stiffness * longitudinal_slip_speed
 	var lateral_force: float = -lateral_stiffness * lateral_speed * wheel_config.lateral_grip_multiplier
 	var normal_alignment: float = maxf(contact_normal.dot(suspension_up), 0.0)
 	var grip_limit: float = normal_load_estimate * normal_alignment * wheel_config.grip_multiplier
@@ -279,12 +311,13 @@ func _calculate_tire_force(body_transform: Transform3D, contact_velocity: Vector
 	var total_tire_force: Vector3 = wheel_forward * longitudinal_force + wheel_right * lateral_force
 	result["force"] = total_tire_force
 	result["longitudinal_speed"] = longitudinal_speed
+	result["longitudinal_slip_speed"] = longitudinal_slip_speed
 	result["lateral_speed"] = lateral_speed
 	result["longitudinal_force"] = longitudinal_force
 	result["lateral_force"] = lateral_force
 	return result
 
-func _make_airborne_telemetry(wheel_config: GVPTWheelConfig) -> Dictionary:
+func _make_airborne_telemetry(wheel_config: GVPTWheelConfig, wheel_index: int) -> Dictionary:
 	return {
 		"wheel_name": wheel_config.name,
 		"grounded": false,
@@ -292,7 +325,10 @@ func _make_airborne_telemetry(wheel_config: GVPTWheelConfig) -> Dictionary:
 		"spring_force": 0.0,
 		"damper_force": 0.0,
 		"total_force": 0.0,
+		"wheel_angular_velocity": wheel_angular_velocities[wheel_index],
+		"wheel_surface_speed": wheel_angular_velocities[wheel_index] * wheel_config.radius,
 		"longitudinal_speed": 0.0,
+		"longitudinal_slip_speed": 0.0,
 		"lateral_speed": 0.0,
 		"longitudinal_tire_force": 0.0,
 		"lateral_tire_force": 0.0,
