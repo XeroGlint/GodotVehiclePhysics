@@ -1,0 +1,112 @@
+# GVPT Tuning Guide
+
+This guide describes a safe starting point for configuring a four-wheel vehicle. Values are starting estimates, not universal real-world constants. Validate each change in the demo before tuning a production vehicle.
+
+## 1. Chassis setup
+
+1. Create a `RigidBody3D` for the vehicle chassis.
+2. Add a collision shape that roughly matches the chassis mass distribution.
+3. Attach `addons/gvpt/vehicle/gvpt_vehicle.gd`.
+4. Set a realistic chassis mass. The demo uses 1200 kg as a simple test value.
+5. Keep the chassis local axes aligned with Godot's convention: +X right, +Y up, -Z forward.
+6. Ensure the ground is on a layer included by `suspension_collision_mask`.
+
+## 2. Wheel layout
+
+Create one `GVPTWheelConfig` per wheel. `mount_position` is in chassis-local coordinates.
+
+For a conventional four-wheel layout:
+- Front wheels have negative local Z and usually `can_steer = true`.
+- Rear wheels have positive local Z and usually `can_steer = false`.
+- Use negative/positive X to place left/right wheels.
+- Set each wheel radius to the physical rolling radius.
+
+Wheel mount points should sit above the expected ground contact point by approximately the configured suspension rest length plus wheel radius. Check the raycast and suspension telemetry before tuning tire forces.
+
+## 3. Suspension
+
+The suspension uses a spring-damper approximation:
+
+- Spring force: `spring_rate × compression`
+- Damper force: `damping_coefficient × compression_velocity`
+- Final suspension force is clamped so it cannot pull the chassis toward the ground.
+
+Tune in this order:
+1. Set wheel positions, radius, rest length, and travel.
+2. Adjust spring rate to support the vehicle without excessive sag or bouncing.
+3. Increase compression damping if the chassis oscillates after landing.
+4. Adjust rebound damping if the wheel extends too quickly or feels unstable.
+5. Inspect per-wheel compression and force telemetry.
+
+A rough static starting estimate for equal load distribution is:
+`spring_rate ≈ (vehicle_mass × gravity) / (wheel_count × expected_static_compression)`
+
+This estimate ignores weight transfer, suspension geometry, and unsprung mass.
+
+## 4. Tire forces and slip ratio
+
+GVPT estimates longitudinal slip ratio as:
+
+`slip_ratio = (wheel_surface_speed - contact_longitudinal_speed) / max(abs(wheel_surface_speed), abs(contact_longitudinal_speed), minimum_slip_speed_reference)`
+
+The result is clamped to [-3, 3]. The low-speed reference avoids division instability near standstill. Longitudinal force is a linear response to slip ratio, then longitudinal and lateral forces are limited together by a simplified friction circle.
+
+- Increase `longitudinal_slip_stiffness` for a stronger longitudinal response.
+- Increase `lateral_stiffness` for stronger resistance to sideways slip.
+- Increase the wheel's `grip_multiplier` to raise its combined grip limit.
+- Adjust `lateral_grip_multiplier` for the wheel's lateral response.
+- Set `minimum_slip_speed_reference` cautiously; larger values soften low-speed slip response.
+
+These are tuning controls for an approximation. They are not Pacejka coefficients and should not be interpreted as calibrated tire data.
+
+## 5. Engine and transmission
+
+The engine resource provides idle RPM, redline, peak torque, engine braking, RPM response, and an optional torque curve. The curve X axis is normalized RPM (0 to 1), and Y is a torque multiplier (0 to 1).
+
+The transmission uses this gear-index convention:
+- 0: reverse (negative ratio)
+- 1: neutral (zero ratio)
+- 2 onward: forward gears
+
+Tune gear ratios and final drive together. Higher numerical ratios multiply wheel torque more strongly but reduce wheel speed at a given engine RPM. Drivetrain efficiency scales delivered torque.
+
+Automatic shifting is currently a simple RPM-threshold system. It does not model gearbox inertia, clutch torque capacity, or torque-converter behavior.
+
+## 6. Drive layout and differentials
+
+Each wheel's `drive_weight` determines its share of the total drive torque. Use:
+- Rear-wheel drive: positive drive weights only on rear wheels.
+- Front-wheel drive: positive drive weights only on front wheels.
+- All-wheel drive: positive drive weights on both axles.
+
+Set `drive_group` to `front` or `rear` so the correct axle differential resource is used. Open mode is the neutral baseline. Limited-slip-style and locked-approximation modes bias torque toward slower-spinning wheels using a heuristic; they are not physically constrained clutch-pack differentials.
+
+## 7. Surface profiles
+
+Add `GVPTSurfaceProfile` resources to the vehicle's `surface_profiles` array. Set the contacted collider's metadata key `gvpt_surface_id` to the matching `surface_id`.
+
+The demo defines example profiles:
+- asphalt: 1.0 longitudinal / 1.0 lateral
+- gravel: 0.65 longitudinal / 0.7 lateral
+- ice: 0.12 longitudinal / 0.1 lateral
+
+These values are illustrative tuning presets, not measured material properties.
+
+## 8. Validation checklist
+
+Before using GVPT in another project, check all of the following in Godot 4.8:
+
+- [ ] Project imports without script parse errors.
+- [ ] Vehicle settles on flat ground without launching or sinking.
+- [ ] All wheel raycasts detect the intended ground.
+- [ ] Suspension compression and rebound are stable.
+- [ ] Vehicle accelerates forward and can select reverse.
+- [ ] Neutral allows engine free-rev without drive torque.
+- [ ] Gear shifts interrupt torque for the configured duration.
+- [ ] Service brake and handbrake slow the vehicle.
+- [ ] Steering produces the expected direction.
+- [ ] FWD, RWD, and AWD configurations distribute torque to intended wheels.
+- [ ] Surface tags produce distinguishable grip behavior.
+- [ ] No errors or repeated warnings appear in the Output and Debugger panels.
+
+Do not describe a build as validated until this checklist has actually been run.
