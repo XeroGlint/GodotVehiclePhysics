@@ -115,8 +115,11 @@ func _test_differential_torque_bias() -> void:
 	_check(is_equal_approx(open_torques[0], 50.0) and is_equal_approx(open_torques[1], 50.0), "open differential distributes equal weighted axle torque")
 	differential.mode = GVPTDifferentialConfig.DifferentialMode.LIMITED_SLIP
 	differential.locking_strength = 1.0
+	differential.maximum_torque_bias_ratio = 1.5
+	differential.preload_torque_nm = 40.0
 	var limited_slip_torques: Array[float] = vehicle._calculate_drive_torque_distribution(100.0)
 	_check(limited_slip_torques[1] > limited_slip_torques[0], "limited-slip approximation biases torque toward slower wheel")
+	_check(limited_slip_torques[1] / limited_slip_torques[0] <= 1.5001, "differential respects configured torque-bias ratio")
 	_check(is_equal_approx(limited_slip_torques[0] + limited_slip_torques[1], 100.0), "differential bias conserves total axle torque")
 	vehicle.free()
 
