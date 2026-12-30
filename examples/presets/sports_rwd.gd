@@ -1,3 +1,4 @@
+class_name GVPTSportsRwdPreset
 extends GVPTVehiclePreset
 ## Balanced rear-wheel-drive sports car setup for the main GVPT demo.
 
