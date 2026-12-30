@@ -36,6 +36,12 @@ Output torque is distributed according to each wheel's drive_weight. The weights
 
 This is not a complete clutch or gearbox simulation. It does not model clutch torque capacity, gearbox inertia, wheel angular inertia, differential behavior, torque vectoring, or wheel-speed-based slip.
 
+## Runtime safeguards
+
+Control values are clamped during physics integration because scripts can assign exported properties outside their Inspector ranges. On startup, the vehicle reports common configuration problems such as missing wheel resources, invalid wheel radii, an incomplete gear list, an unexpected reverse/neutral ratio convention, or an engine redline that is not above idle. These warnings do not replace proper configuration or runtime testing.
+
+Disabling suspension leaves powertrain state and telemetry updating; it only skips wheel raycasts and wheel forces.
+
 ## Telemetry
 
 wheel_telemetry stores per-wheel contact and force measurements. powertrain_telemetry reports engine RPM, engine and wheel torque, gear index and ratio, clutch engagement, shift state, and estimated vehicle speed. Signals are emitted after each physics update.
