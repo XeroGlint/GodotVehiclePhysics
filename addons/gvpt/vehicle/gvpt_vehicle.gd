@@ -44,6 +44,24 @@ func _ready() -> void:
 		transmission_config = GVPTTransmissionConfig.new()
 	engine_rpm = engine_config.idle_rpm
 	current_gear = 2 if transmission_config.gear_ratios.size() > 2 else 1
+	_validate_configuration()
+
+func _validate_configuration() -> void:
+	if transmission_config.gear_ratios.size() < 3:
+		push_warning("GVPT: transmission should define reverse, neutral, and at least one forward gear.")
+	if not transmission_config.gear_ratios.is_empty() and transmission_config.gear_ratios[0] >= 0.0:
+		push_warning("GVPT: gear_ratios[0] is expected to be negative for reverse.")
+	if transmission_config.gear_ratios.size() > 1 and absf(transmission_config.gear_ratios[1]) > 0.001:
+		push_warning("GVPT: gear_ratios[1] is expected to be zero for neutral.")
+	if engine_config.redline_rpm <= engine_config.idle_rpm:
+		push_warning("GVPT: engine redline_rpm must be greater than idle_rpm.")
+	if wheel_configs.is_empty():
+		push_warning("GVPT: no wheel_configs are assigned; the vehicle will not generate wheel forces.")
+	for wheel: GVPTWheelConfig in wheel_configs:
+		if wheel == null:
+			push_warning("GVPT: wheel_configs contains an empty entry.")
+		elif wheel.radius <= 0.0:
+			push_warning("GVPT: wheel '%s' has a non-positive radius." % wheel.name)
 
 func shift_up() -> void:
 	if transmission_config == null or current_gear >= transmission_config.gear_ratios.size() - 1:
@@ -77,24 +95,33 @@ func select_neutral() -> void:
 
 func _start_gear_shift() -> void:
 	if transmission_config != null:
-		shift_timer = transmission_config.shift_duration
+		shift_timer = maxf(transmission_config.shift_duration, 0.0)
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
+	# Exported properties can also be assigned by scripts, so clamp them at runtime.
+	steering_input = clampf(steering_input, -1.0, 1.0)
+	throttle_input = clampf(throttle_input, 0.0, 1.0)
+	brake_input = clampf(brake_input, 0.0, 1.0)
+	handbrake_input = clampf(handbrake_input, 0.0, 1.0)
+	clutch_pedal_input = clampf(clutch_pedal_input, 0.0, 1.0)
+
 	wheel_telemetry.clear()
+	var body_transform: Transform3D = state.transform
+	var wheel_drive_torque: float = _update_powertrain(state.step, body_transform, state.linear_velocity)
 	if not suspension_enabled:
+		suspension_telemetry_updated.emit(wheel_telemetry)
+		powertrain_telemetry_updated.emit(powertrain_telemetry)
 		return
 
-	var body_transform: Transform3D = state.transform
 	var suspension_up: Vector3 = body_transform.basis.y.normalized()
 	var space_state: PhysicsDirectSpaceState3D = state.get_space_state()
-	var wheel_drive_torque: float = _update_powertrain(state.step, body_transform, state.linear_velocity)
 	var total_drive_weight: float = 0.0
 	for configured_wheel: GVPTWheelConfig in wheel_configs:
-		if configured_wheel != null:
+		if configured_wheel != null and configured_wheel.radius > 0.0:
 			total_drive_weight += configured_wheel.drive_weight
 
 	for wheel_config: GVPTWheelConfig in wheel_configs:
-		if wheel_config == null:
+		if wheel_config == null or wheel_config.radius <= 0.0:
 			continue
 		var mount_world: Vector3 = body_transform * wheel_config.mount_position
 		var ray_length: float = wheel_config.suspension_rest_length + wheel_config.suspension_travel + wheel_config.radius
@@ -165,7 +192,7 @@ func _update_powertrain(delta: float, body_transform: Transform3D, linear_veloci
 		var average_radius: float = 0.0
 		var driven_count: int = 0
 		for wheel: GVPTWheelConfig in wheel_configs:
-			if wheel != null and wheel.drive_weight > 0.0:
+			if wheel != null and wheel.drive_weight > 0.0 and wheel.radius > 0.0:
 				average_radius += wheel.radius
 				driven_count += 1
 		if driven_count > 0:
@@ -179,7 +206,7 @@ func _update_powertrain(delta: float, body_transform: Transform3D, linear_veloci
 		clutch_engagement = 0.0
 	var free_rev_target: float = lerpf(engine_config.idle_rpm, engine_config.redline_rpm, throttle_input)
 	var rpm_target: float = lerpf(free_rev_target, coupled_rpm, clutch_engagement if absf(gear_ratio) > 0.001 else 0.0)
-	engine_rpm = move_toward(engine_rpm, clampf(rpm_target, engine_config.idle_rpm, engine_config.redline_rpm), engine_config.rpm_response_rate * delta)
+	engine_rpm = move_toward(engine_rpm, clampf(rpm_target, engine_config.idle_rpm, engine_config.redline_rpm), maxf(engine_config.rpm_response_rate, 0.0) * delta)
 
 	if transmission_config.automatic and shift_timer <= 0.0:
 		if current_gear >= 2 and engine_rpm >= transmission_config.upshift_rpm:
@@ -190,7 +217,7 @@ func _update_powertrain(delta: float, body_transform: Transform3D, linear_veloci
 	var normalized_rpm: float = inverse_lerp(engine_config.idle_rpm, engine_config.redline_rpm, engine_rpm)
 	var torque_multiplier: float = 0.75
 	if engine_config.torque_curve != null:
-		torque_multiplier = engine_config.torque_curve.sample(normalized_rpm)
+		torque_multiplier = clampf(engine_config.torque_curve.sample(normalized_rpm), 0.0, 1.0)
 	else:
 		torque_multiplier = clampf(1.0 - pow((normalized_rpm - 0.55) / 0.8, 2.0) * 0.25, 0.55, 1.0)
 	current_engine_torque_nm = engine_config.peak_torque_nm * torque_multiplier * throttle_input
