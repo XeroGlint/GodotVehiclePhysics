@@ -109,7 +109,6 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		)
 
 		var tire_result: Dictionary = _calculate_tire_force(
-			state,
 			body_transform,
 			contact_offset,
 			contact_velocity,
@@ -144,7 +143,6 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 
 
 func _calculate_tire_force(
-	_state: PhysicsDirectBodyState3D,
 	body_transform: Transform3D,
 	contact_offset: Vector3,
 	contact_velocity: Vector3,
@@ -198,7 +196,9 @@ func _calculate_tire_force(
 		var brake_limit: float = max_brake_force_per_wheel * brake_amount
 		longitudinal_force = clampf(desired_brake, -brake_limit, brake_limit)
 
-	var lateral_force: float = -lateral_stiffness * lateral_speed
+	var lateral_force: float = (
+		-lateral_stiffness * lateral_speed * wheel_config.lateral_grip_multiplier
+	)
 
 	# A simple friction-circle cap prevents the combined tire force from
 	# exceeding the available normal load multiplied by the wheel grip.
