@@ -562,11 +562,11 @@ func apply_component_damage(component: GVPTDamageState.Component, amount: float)
 func _configure_collision_damage_monitor() -> void:
 	if collision_damage_enabled:
 		max_contacts_reported = maxi(max_contacts_reported, 4)
-	contact_monitor = collision_damage_enabled
 		if not body_entered.is_connected(_on_collision_body_entered):
 			body_entered.connect(_on_collision_body_entered)
 	elif body_entered.is_connected(_on_collision_body_entered):
 		body_entered.disconnect(_on_collision_body_entered)
+	contact_monitor = collision_damage_enabled
 
 func _on_collision_body_entered(_body: Node) -> void:
 	if not collision_damage_enabled or _collision_damage_cooldown_timer > 0.0:
