@@ -8,6 +8,7 @@ extends Node
 var target_vehicle: GVPTVehicle
 var is_recording: bool = false
 var _sample_timer: float = 0.0
+var _recording_start_msec: int = 0
 var _file: FileAccess
 
 func attach(vehicle: GVPTVehicle) -> void:
@@ -23,6 +24,7 @@ func start_recording() -> bool:
 		return false
 	_file.store_line("time_seconds,speed_mps,engine_rpm,engine_temperature_c,turbo_spool,gear,engine_torque_nm,wheel_torque_nm,front_left_slip,front_right_slip,rear_left_slip,rear_right_slip")
 	_sample_timer = 0.0
+	_recording_start_msec = Time.get_ticks_msec()
 	is_recording = true
 	return true
 
@@ -44,7 +46,7 @@ func _physics_process(delta: float) -> void:
 	var slips: PackedStringArray = ["", "", "", ""]
 	for index: int in range(mini(target_vehicle.wheel_telemetry.size(), 4)):
 		slips[index] = str(target_vehicle.wheel_telemetry[index].get("longitudinal_slip_ratio", 0.0))
-	var elapsed: float = float(Time.get_ticks_msec()) / 1000.0
+	var elapsed: float = float(Time.get_ticks_msec() - _recording_start_msec) / 1000.0
 	var values: PackedStringArray = [
 		str(elapsed),
 		str(powertrain.get("vehicle_speed_mps", 0.0)),
