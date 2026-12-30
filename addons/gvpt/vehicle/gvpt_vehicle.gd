@@ -220,12 +220,13 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		if tire_force.length_squared() > 0.0:
 			state.apply_force(tire_force, contact_offset)
 		var adjusted_drive_torque: float = wheel_drive_torque
-		if stability_config.traction_control_enabled and float(tire_result["longitudinal_slip_ratio"]) > stability_config.tcs_target_slip:
-			var excess_slip: float = clampf((float(tire_result["longitudinal_slip_ratio"]) - stability_config.tcs_target_slip) / 0.8, 0.0, 1.0)
+		var drive_slip_ratio: float = float(tire_result["longitudinal_slip_ratio"]) * signf(wheel_drive_torque)
+		if stability_config.traction_control_enabled and drive_slip_ratio > stability_config.tcs_target_slip:
+			var excess_slip: float = clampf((drive_slip_ratio - stability_config.tcs_target_slip) / 0.8, 0.0, 1.0)
 			adjusted_drive_torque *= 1.0 - stability_config.tcs_cut_strength * excess_slip
 		if stability_config.abs_enabled:
 			var braking_slip: float = 1.0 - absf(float(tire_result["wheel_surface_speed"])) / maxf(absf(float(tire_result["longitudinal_speed"])), minimum_slip_speed_reference)
-			if braking_slip > stability_config.abs_target_slip:
+			if absf(float(tire_result["longitudinal_speed"])) > maxf(minimum_slip_speed_reference, 2.0) and braking_slip > stability_config.abs_target_slip:
 				var abs_release: float = clampf((braking_slip - stability_config.abs_target_slip) / maxf(1.0 - stability_config.abs_target_slip, 0.01), 0.0, 1.0)
 				brake_amount *= 1.0 - stability_config.abs_release_strength * abs_release
 		_step_wheel_rotation(wheel_index, state.step, adjusted_drive_torque, tire_result["longitudinal_force"], brake_amount, wheel_config, tire_result["longitudinal_speed"])
@@ -402,7 +403,8 @@ func _update_powertrain(delta: float, body_transform: Transform3D, linear_veloci
 		var clutch_torque: float = minf(current_engine_torque_nm, transmission_config.clutch_capacity_nm) * clutch_engagement
 		var converter_multiplier: float = 1.0
 		if transmission_config.automatic and transmission_config.torque_converter_enabled:
-			var converter_slip_rpm: float = maxf(engine_rpm - coupled_rpm, 0.0)
+			var converter_turbine_rpm: float = maxf(coupled_rpm - engine_config.idle_rpm, 0.0)
+			var converter_slip_rpm: float = maxf(engine_rpm - converter_turbine_rpm, 0.0)
 			var speed_ratio: float = clampf(1.0 - converter_slip_rpm / maxf(transmission_config.converter_stall_speed_rpm, 1.0), 0.0, 1.0)
 			converter_multiplier = lerpf(transmission_config.converter_max_torque_multiplication, 1.0, speed_ratio)
 		wheel_torque = clutch_torque * converter_multiplier * gear_ratio * transmission_config.final_drive_ratio * transmission_config.drivetrain_efficiency
