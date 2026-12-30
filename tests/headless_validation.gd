@@ -126,7 +126,6 @@ func _test_pacejka_and_load_sensitivity() -> void:
 	_check(moderate_slip > 0.0 and high_slip > 0.0, "Pacejka approximation produces longitudinal force")
 	_check(tire.get_load_grip_multiplier(8000.0) < tire.get_load_grip_multiplier(4000.0), "load sensitivity reduces grip at higher vertical load")
 	_check(tire.evaluate_lateral(0.1) < 0.0, "lateral tire response opposes positive slip angle")
-	tire.free()
 
 func _test_component_damage_and_repair() -> void:
 	var damage := GVPTDamageState.new()
@@ -136,7 +135,6 @@ func _test_component_damage_and_repair() -> void:
 	_check(is_equal_approx(health_after_repair, 0.7), "negative damage cannot repair a component")
 	damage.engine_health = clampf(damage.engine_health + 0.2, 0.0, 1.0)
 	_check(is_equal_approx(damage.get_component_health(GVPTDamageState.Component.ENGINE), 0.9), "component health can be restored")
-	damage.free()
 
 func _test_torque_vectoring_bias() -> void:
 	var vehicle := GVPTVehicle.new()
