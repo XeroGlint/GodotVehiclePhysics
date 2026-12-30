@@ -19,6 +19,11 @@ Demo controls:
 - E / Q: shift up / down
 - R: reverse
 - N: neutral
+- F1/F2/F3: toggle ABS/TCS/ESC
+- F4/F5: start/stop CSV telemetry recording
+- F6: toggle physics debug visualization
+- F7: toggle torque vectoring
+- 1-5: apply sample damage; H: repair all components
 
 ## Option B: Add GVPT to an existing Godot project
 
@@ -34,6 +39,13 @@ Demo controls:
    - `res://addons/gvpt/vehicle/gvpt_transmission_config.gd`
    - `res://addons/gvpt/vehicle/gvpt_differential_config.gd`
    - `res://addons/gvpt/vehicle/gvpt_surface_profile.gd`
+   - `res://addons/gvpt/vehicle/gvpt_tire_config.gd`
+   - `res://addons/gvpt/vehicle/gvpt_stability_config.gd`
+   - `res://addons/gvpt/vehicle/gvpt_axle_config.gd`
+   - `res://addons/gvpt/vehicle/gvpt_aerodynamics_module.gd`
+   - `res://addons/gvpt/vehicle/gvpt_damage_state.gd`
+   - `res://addons/gvpt/vehicle/gvpt_telemetry_recorder.gd`
+   - `res://addons/gvpt/vehicle/gvpt_debug_visualizer.gd`
 5. Return to Godot and allow the filesystem scan/import to finish.
 6. Open **Project > Project Settings > Plugins** and enable **Godot Vehicle Physics Toolkit**.
 7. Attach `gvpt_vehicle.gd` to a `RigidBody3D` chassis, then assign wheel configuration resources and engine/transmission resources in the Inspector.
@@ -51,6 +63,7 @@ Create one `GVPTWheelConfig` resource for each wheel. Set:
 - `drive_weight`: 0 for undriven wheels; positive values for driven wheels.
 - `drive_group`: use `front` or `rear` to select the axle differential.
 - `rotational_inertia` and `max_brake_torque_nm`.
+- `axle_group` (`front`/`rear`) for anti-roll bars; toe and camber for wheel alignment.
 
 On the vehicle, assign a front and/or rear `GVPTDifferentialConfig`. Open mode is the default. Limited-slip and locked-approximation modes use an experimental speed-based torque bias and are not yet physically calibrated.
 
