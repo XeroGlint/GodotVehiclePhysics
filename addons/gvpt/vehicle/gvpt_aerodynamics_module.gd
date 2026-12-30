@@ -4,7 +4,7 @@ extends GVPTVehicleModule
 
 @export var settings: GVPTAerodynamicsConfig
 
-func physics_step(vehicle: GVPTVehicle, state: PhysicsDirectBodyState3D) -> void:
+func physics_step(vehicle: RigidBody3D, state: PhysicsDirectBodyState3D) -> void:
 	if not enabled or settings == null or not settings.enabled:
 		return
 	var velocity: Vector3 = state.linear_velocity
