@@ -1,6 +1,6 @@
 class_name GVPTVehicle
 extends RigidBody3D
-## Raycast suspension chassis with first-pass tire and powertrain approximations.
+## Modular raycast vehicle chassis with configurable tire, suspension, drivetrain, and assist approximations.
 ## Simulation runs in _integrate_forces; built-in gravity remains enabled.
 
 signal suspension_telemetry_updated(telemetry: Array[Dictionary])
@@ -557,9 +557,9 @@ func apply_component_damage(component: GVPTDamageState.Component, amount: float)
 	return remaining_health
 
 func _configure_collision_damage_monitor() -> void:
-	contact_monitor = collision_damage_enabled
 	if collision_damage_enabled:
 		max_contacts_reported = maxi(max_contacts_reported, 4)
+	contact_monitor = collision_damage_enabled
 		if not body_entered.is_connected(_on_collision_body_entered):
 			body_entered.connect(_on_collision_body_entered)
 	elif body_entered.is_connected(_on_collision_body_entered):
