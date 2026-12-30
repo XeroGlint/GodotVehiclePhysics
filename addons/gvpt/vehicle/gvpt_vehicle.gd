@@ -12,6 +12,12 @@ signal powertrain_telemetry_updated(telemetry: Dictionary)
 @export var front_differential: GVPTDifferentialConfig
 @export var rear_differential: GVPTDifferentialConfig
 @export var surface_profiles: Array[GVPTSurfaceProfile] = []
+@export var tire_config: GVPTTireConfig
+@export var stability_config: GVPTStabilityConfig
+@export var damage_state: GVPTDamageState
+@export var front_axle: GVPTAxleConfig
+@export var rear_axle: GVPTAxleConfig
+@export var vehicle_modules: Array[GVPTVehicleModule] = []
 
 @export_group("Suspension")
 @export_flags_3d_physics var suspension_collision_mask: int = 1
@@ -43,6 +49,7 @@ var powertrain_telemetry: Dictionary = {}
 var wheel_telemetry: Array[Dictionary] = []
 ## Signed wheel angular speed in radians per second, indexed like wheel_configs.
 var wheel_angular_velocities: Array[float] = []
+var _effective_steering_input: float = 0.0
 
 func _ready() -> void:
 	if engine_config == null:
@@ -54,6 +61,18 @@ func _ready() -> void:
 	wheel_angular_velocities.resize(wheel_configs.size())
 	for index: int in range(wheel_angular_velocities.size()):
 		wheel_angular_velocities[index] = 0.0
+	if tire_config == null:
+		tire_config = GVPTTireConfig.new()
+	if stability_config == null:
+		stability_config = GVPTStabilityConfig.new()
+	if damage_state == null:
+		damage_state = GVPTDamageState.new()
+	if front_axle == null:
+		front_axle = GVPTAxleConfig.new()
+		front_axle.axle_group = &"front"
+	if rear_axle == null:
+		rear_axle = GVPTAxleConfig.new()
+		rear_axle.axle_group = &"rear"
 	_validate_configuration()
 
 func _validate_configuration() -> void:
@@ -121,6 +140,13 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	wheel_telemetry.clear()
 	var body_transform: Transform3D = state.transform
 	_update_powertrain(state.step, body_transform, state.linear_velocity)
+	_effective_steering_input = steering_input * damage_state.steering_health
+	if stability_config.stability_control_enabled:
+		var esc_correction: float = state.angular_velocity.y * stability_config.esc_yaw_rate_gain
+		_effective_steering_input = clampf(_effective_steering_input - esc_correction * stability_config.esc_strength, -1.0, 1.0)
+	for module: GVPTVehicleModule in vehicle_modules:
+		if module != null and module.enabled:
+			module.physics_step(self, state)
 	if not suspension_enabled:
 		suspension_telemetry_updated.emit(wheel_telemetry)
 		powertrain_telemetry_updated.emit(powertrain_telemetry)
@@ -137,7 +163,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 
 		var wheel_drive_torque: float = drive_torques[wheel_index]
 
-		var brake_amount: float = brake_input * wheel_config.brake_weight
+		var brake_amount: float = brake_input * wheel_config.brake_weight * damage_state.brakes_health
 		if not wheel_config.can_steer:
 			brake_amount = maxf(brake_amount, handbrake_input * wheel_config.brake_weight)
 
@@ -168,7 +194,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		var compression_velocity: float = -contact_velocity.dot(suspension_up)
 		var damping_rate: float = wheel_config.compression_damping if compression_velocity >= 0.0 else wheel_config.rebound_damping
 		var damper_force: float = damping_rate * compression_velocity
-		var total_suspension_force: float = maxf(spring_force + damper_force, 0.0)
+		var total_suspension_force: float = maxf(spring_force + damper_force, 0.0) * damage_state.suspension_health
 		state.apply_force(suspension_up * total_suspension_force, contact_offset)
 
 		var surface_data: Dictionary = _get_surface_grip(hit.get("collider"))
@@ -176,10 +202,21 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		var tire_force: Vector3 = tire_result["force"]
 		if tire_force.length_squared() > 0.0:
 			state.apply_force(tire_force, contact_offset)
-		_step_wheel_rotation(wheel_index, state.step, wheel_drive_torque, tire_result["longitudinal_force"], brake_amount, wheel_config, tire_result["longitudinal_speed"])
+		var adjusted_drive_torque: float = wheel_drive_torque
+		if stability_config.traction_control_enabled and float(tire_result["longitudinal_slip_ratio"]) > stability_config.tcs_target_slip:
+			var excess_slip: float = clampf((float(tire_result["longitudinal_slip_ratio"]) - stability_config.tcs_target_slip) / 0.8, 0.0, 1.0)
+			adjusted_drive_torque *= 1.0 - stability_config.tcs_cut_strength * excess_slip
+		if stability_config.abs_enabled:
+			var braking_slip: float = 1.0 - absf(float(tire_result["wheel_surface_speed"])) / maxf(absf(float(tire_result["longitudinal_speed"])), minimum_slip_speed_reference)
+			if braking_slip > stability_config.abs_target_slip:
+				var abs_release: float = clampf((braking_slip - stability_config.abs_target_slip) / maxf(1.0 - stability_config.abs_target_slip, 0.01), 0.0, 1.0)
+				brake_amount *= 1.0 - stability_config.abs_release_strength * abs_release
+		_step_wheel_rotation(wheel_index, state.step, adjusted_drive_torque, tire_result["longitudinal_force"], brake_amount, wheel_config, tire_result["longitudinal_speed"])
 
 		wheel_telemetry.append({
 			"wheel_name": wheel_config.name,
+			"axle_group": wheel_config.axle_group,
+			"mount_x": wheel_config.mount_position.x,
 			"grounded": true,
 			"contact_position": contact_position,
 			"contact_normal": contact_normal,
@@ -203,6 +240,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 			"surface_lateral_grip": surface_data["lateral"]
 		})
 
+	_apply_anti_roll_bars(state, suspension_up)
 	suspension_telemetry_updated.emit(wheel_telemetry)
 	powertrain_telemetry_updated.emit(powertrain_telemetry)
 
@@ -328,7 +366,7 @@ func _update_powertrain(delta: float, body_transform: Transform3D, linear_veloci
 		torque_multiplier = clampf(engine_config.torque_curve.sample(normalized_rpm), 0.0, 1.0)
 	else:
 		torque_multiplier = clampf(1.0 - pow((normalized_rpm - 0.55) / 0.8, 2.0) * 0.25, 0.55, 1.0)
-	current_engine_torque_nm = engine_config.peak_torque_nm * torque_multiplier * throttle_input
+	current_engine_torque_nm = engine_config.peak_torque_nm * torque_multiplier * throttle_input * damage_state.engine_health * damage_state.transmission_health
 	var wheel_torque: float = 0.0
 	if absf(gear_ratio) > 0.001 and shift_timer <= 0.0:
 		wheel_torque = current_engine_torque_nm * gear_ratio * transmission_config.final_drive_ratio * transmission_config.drivetrain_efficiency * clutch_engagement
@@ -372,7 +410,7 @@ func _calculate_tire_force(body_transform: Transform3D, contact_velocity: Vector
 	if not tire_forces_enabled or normal_load_estimate <= 0.0:
 		return result
 
-	var steer_angle: float = deg_to_rad(steering_input * max_steering_angle_degrees) if wheel_config.can_steer else 0.0
+	var steer_angle: float = deg_to_rad(_effective_steering_input * max_steering_angle_degrees) if wheel_config.can_steer else 0.0
 	# Positive steering input is defined as steering toward the vehicle's right (+X).
 	var wheel_forward: Vector3 = (-body_transform.basis.z).rotated(suspension_up, -steer_angle)
 	wheel_forward = (wheel_forward - contact_normal * wheel_forward.dot(contact_normal)).normalized()
@@ -389,8 +427,15 @@ func _calculate_tire_force(body_transform: Transform3D, contact_velocity: Vector
 	var longitudinal_slip_ratio: float = clampf(longitudinal_slip_speed / slip_reference_speed, -3.0, 3.0)
 
 	# The linear slip-ratio response is capped by the combined tire grip limit below.
-	var longitudinal_force: float = longitudinal_slip_stiffness * surface_longitudinal_grip * longitudinal_slip_ratio
-	var lateral_force: float = -lateral_stiffness * lateral_speed * wheel_config.lateral_grip_multiplier * surface_lateral_grip
+	var load_grip_multiplier: float = tire_config.get_load_grip_multiplier(normal_load_estimate)
+	var normalized_longitudinal_force: float = tire_config.evaluate_longitudinal(longitudinal_slip_ratio)
+	var slip_angle: float = atan2(lateral_speed, maxf(absf(longitudinal_speed), minimum_slip_speed_reference))
+	var normalized_lateral_force: float = tire_config.evaluate_lateral(slip_angle)
+	var longitudinal_force: float = normalized_longitudinal_force * normal_load_estimate * load_grip_multiplier * surface_longitudinal_grip
+	var lateral_force: float = normalized_lateral_force * normal_load_estimate * load_grip_multiplier * wheel_config.lateral_grip_multiplier * surface_lateral_grip
+	if tire_config.model == GVPTTireConfig.Model.LINEAR:
+		longitudinal_force = longitudinal_slip_stiffness * surface_longitudinal_grip * longitudinal_slip_ratio
+		lateral_force = -lateral_stiffness * lateral_speed * wheel_config.lateral_grip_multiplier * surface_lateral_grip
 	var normal_alignment: float = maxf(contact_normal.dot(suspension_up), 0.0)
 	var grip_limit: float = normal_load_estimate * normal_alignment * wheel_config.grip_multiplier * minf(surface_longitudinal_grip, surface_lateral_grip)
 	var combined_force := Vector2(longitudinal_force, lateral_force)
@@ -403,10 +448,51 @@ func _calculate_tire_force(body_transform: Transform3D, contact_velocity: Vector
 	result["longitudinal_speed"] = longitudinal_speed
 	result["longitudinal_slip_speed"] = longitudinal_slip_speed
 	result["longitudinal_slip_ratio"] = longitudinal_slip_ratio
+	result["slip_angle_radians"] = slip_angle
+	result["wheel_surface_speed"] = wheel_surface_speed
 	result["lateral_speed"] = lateral_speed
 	result["longitudinal_force"] = longitudinal_force
 	result["lateral_force"] = lateral_force
 	return result
+
+func _apply_anti_roll_bars(state: PhysicsDirectBodyState3D, suspension_up: Vector3) -> void:
+	for axle: GVPTAxleConfig in [front_axle, rear_axle]:
+		if axle == null or axle.anti_roll_stiffness <= 0.0:
+			continue
+		for left_index: int in range(wheel_telemetry.size()):
+			var left_data: Dictionary = wheel_telemetry[left_index]
+			if not bool(left_data.get("grounded", false)) or StringName(left_data.get("axle_group", &"")) != axle.axle_group:
+				continue
+			if float(left_data.get("mount_x", 0.0)) >= 0.0:
+				continue
+			for right_index: int in range(wheel_telemetry.size()):
+				var right_data: Dictionary = wheel_telemetry[right_index]
+				if not bool(right_data.get("grounded", false)) or StringName(right_data.get("axle_group", &"")) != axle.axle_group:
+					continue
+				if float(right_data.get("mount_x", 0.0)) <= 0.0:
+					continue
+				var compression_difference: float = float(left_data.get("compression", 0.0)) - float(right_data.get("compression", 0.0))
+				var bar_force: float = compression_difference * axle.anti_roll_stiffness
+				var left_position: Vector3 = left_data["contact_position"]
+				var right_position: Vector3 = right_data["contact_position"]
+				state.apply_force(-suspension_up * bar_force, left_position - state.transform.origin)
+				state.apply_force(suspension_up * bar_force, right_position - state.transform.origin)
+				break
+
+func apply_component_damage(component: GVPTDamageState.Component, amount: float) -> float:
+	return damage_state.apply_damage(component, amount)
+
+func repair_component(component: GVPTDamageState.Component, amount: float) -> float:
+	var repair_amount: float = maxf(amount, 0.0)
+	match component:
+		GVPTDamageState.Component.ENGINE: damage_state.engine_health = clampf(damage_state.engine_health + repair_amount, 0.0, 1.0)
+		GVPTDamageState.Component.TRANSMISSION: damage_state.transmission_health = clampf(damage_state.transmission_health + repair_amount, 0.0, 1.0)
+		GVPTDamageState.Component.SUSPENSION: damage_state.suspension_health = clampf(damage_state.suspension_health + repair_amount, 0.0, 1.0)
+		GVPTDamageState.Component.STEERING: damage_state.steering_health = clampf(damage_state.steering_health + repair_amount, 0.0, 1.0)
+		GVPTDamageState.Component.BRAKES: damage_state.brakes_health = clampf(damage_state.brakes_health + repair_amount, 0.0, 1.0)
+		GVPTDamageState.Component.TIRES: damage_state.tires_health = clampf(damage_state.tires_health + repair_amount, 0.0, 1.0)
+		GVPTDamageState.Component.BODY: damage_state.body_health = clampf(damage_state.body_health + repair_amount, 0.0, 1.0)
+	return damage_state.get_component_health(component)
 
 func _make_airborne_telemetry(wheel_config: GVPTWheelConfig, wheel_index: int) -> Dictionary:
 	return {
