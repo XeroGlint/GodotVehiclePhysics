@@ -1,0 +1,36 @@
+name: Godot 4.8 validation
+
+concurrency:
+  group: gvpt-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches:
+      - main
+      - "feature/**"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  headless-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.8
+        uses: lihop/setup-godot@v3
+        with:
+          version: 4.8-stable
+
+      - name: Import project and register global classes
+        run: godot --headless --editor --path . --quit
+
+      - name: Run GVPT headless checks
+        run: godot --headless --path . --script res://tests/headless_validation.gd
+
+      - name: Run demo runtime smoke test
+        run: godot --headless --path . --script res://tests/demo_smoke_test.gd
