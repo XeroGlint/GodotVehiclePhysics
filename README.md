@@ -2,7 +2,7 @@
 
 A modular, open-source vehicle physics addon for **Godot 4.8**. GVPT is being developed as a reusable foundation for wheeled vehicles, with understandable physics, configurable resources, and in-editor debugging.
 
-> **Status:** Experimental development build. Advanced tire, suspension, stability, aerodynamics, damage, and powertrain systems are being added. Automated and manual Godot 4.8 validation is still required before a stable release.
+> **Status:** Experimental 0.4.0-dev build. The core tire, suspension, drivetrain, stability, aerodynamics, damage, preset, and telemetry systems are implemented as configurable approximations. Godot 4.8 automated and manual validation is still required before a stable release.
 
 ## Current implementation
 
