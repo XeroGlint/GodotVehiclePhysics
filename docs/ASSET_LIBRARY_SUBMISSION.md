@@ -16,13 +16,13 @@ Submission guide: https://docs.godotengine.org/en/stable/community/asset_library
 | Repository URL | https://github.com/XeroGlint/GodotVehiclePhysics |
 | Issues URL | https://github.com/XeroGlint/GodotVehiclePhysics/issues |
 | Minimum Godot Version | 4.8 (only after successful validation) |
-| Asset Version | 0.3.0 (only after release validation) |
+| Asset Version | 0.4.0 (only after release validation) |
 | Download Commit/URL | Use the exact 40-character commit SHA of the validated release |
 | Icon URL | A direct raw GitHub URL to a square PNG icon; not prepared yet |
 
 ## Proposed description
 
-Godot Vehicle Physics Toolkit (GVPT) is a modular raycast-based vehicle physics addon for Godot 4.8. It provides configurable wheel suspension, spring and damper forces, wheel rotational inertia, normalized slip-ratio tire-force approximation, combined tire grip limiting, engine and transmission resources, manual and basic automatic shifting, front/rear differential torque-bias approximations, surface-dependent grip profiles, and per-wheel/powertrain telemetry. A runnable demo and tuning documentation are included.
+Godot Vehicle Physics Toolkit (GVPT) is a modular raycast-based vehicle physics addon for Godot 4.8. It includes configurable suspension, advanced tire-force approximations, wheel rotational dynamics, axle differentials, anti-roll bars, driver-assistance approximations, torque vectoring, aerodynamic force modules, component damage hooks, engine thermal/forced-induction approximations, telemetry recording, and runtime physics visualization. A runnable demo and tuning documentation are included.
 
 The tire and differential systems are simplified approximations, not calibrated real-world tire or drivetrain solvers.
 
