@@ -2,6 +2,7 @@ extends Node3D
 ## W/S = throttle/brake, A/D = steering, Space = handbrake.
 ## E/Q = shift up/down, R = reverse, N = neutral.
 @onready var vehicle: GVPTVehicle = $Vehicle
+@onready var camera: Camera3D = $Camera3D
 
 var telemetry_label: Label
 
@@ -17,6 +18,9 @@ func _process(_delta: float) -> void:
 	vehicle.brake_input = 1.0 if Input.is_key_pressed(KEY_S) else 0.0
 	vehicle.steering_input = (1.0 if Input.is_key_pressed(KEY_D) else 0.0) - (1.0 if Input.is_key_pressed(KEY_A) else 0.0)
 	vehicle.handbrake_input = 1.0 if Input.is_key_pressed(KEY_SPACE) else 0.0
+	var camera_target: Vector3 = vehicle.global_position + Vector3(0.0, 5.0, 10.0)
+	camera.global_position = camera.global_position.lerp(camera_target, 1.0 - exp(-4.0 * _delta))
+	camera.look_at(vehicle.global_position + Vector3(0.0, 1.0, -4.0), Vector3.UP)
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo:
@@ -70,6 +74,9 @@ func _setup_surface_profiles() -> void:
 	ice.lateral_grip_multiplier = 0.1
 
 	vehicle.surface_profiles = [asphalt, gravel, ice]
+	vehicle.rear_differential = GVPTDifferentialConfig.new()
+	vehicle.rear_differential.mode = GVPTDifferentialConfig.DifferentialMode.LIMITED_SLIP
+	vehicle.rear_differential.locking_strength = 0.35
 	$Ground.set_meta(&"gvpt_surface_id", &"asphalt")
 
 func _create_surface_test_patches() -> void:
