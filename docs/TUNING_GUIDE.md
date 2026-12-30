@@ -76,15 +76,15 @@ Wheel toe and camber are configured per wheel. Toe changes the wheel's effective
 
 Set each wheel's `axle_group` to `front` or `rear`. Configure `front_axle.anti_roll_stiffness` and `rear_axle.anti_roll_stiffness` to couple left/right suspension compression. Start low; excessive stiffness can make one-wheel bumps harsh.
 
-ABS, TCS, and ESC are configured through `GVPTStabilityConfig`. The demo toggles them with F1, F2, and F3. They are game-oriented approximations, so tune thresholds conservatively and test braking and cornering separately.
+ABS, TCS, and ESC are configured through `GVPTStabilityConfig`. Torque vectoring is configured with `GVPTTorqueVectoringConfig` and biases torque toward the outside wheel while steering. The demo toggles ABS/TCS/ESC with F1/F2/F3 and torque vectoring with F7. These are game-oriented approximations, so tune thresholds conservatively and test braking and cornering separately.
 
 ## 7. Aerodynamics, damage, modules, and debug tools
 
 Add `GVPTAerodynamicsModule` to `vehicle_modules` and assign a `GVPTAerodynamicsConfig`. Drag grows with speed squared; downforce also grows with speed squared. Check the force scale at your game's top speed.
 
-Use `apply_component_damage(component, amount)` and `repair_component(component, amount)` to change component health. Current damage affects selected performance systems; automatic collision detection and visual deformation are left to the game.
+Use `apply_component_damage(component, amount)` and `repair_component(component, amount)` to change component health. Enable `collision_damage_enabled` to apply body damage above `collision_damage_threshold_mps`; severe impacts can also damage the engine. Listen to `component_damaged` to drive UI or visual effects. Mesh deformation and detachable parts remain game-side.
 
-Custom force modules should extend `GVPTVehicleModule` and override `physics_step(vehicle, state)`. Keep expensive work out of per-wheel loops where possible. Add `GVPTDebugVisualizer` to the scene and call `attach(vehicle)` to draw suspension rays, contact normals, and tire-force vectors. The demo toggles this overlay with F6.
+Custom force modules should extend `GVPTVehicleModule` and override `physics_step(vehicle, state)`. Keep expensive work out of per-wheel loops where possible. Add `GVPTDebugVisualizer` to the scene and call `attach(vehicle)` to draw suspension rays, contact normals, and tire-force vectors. The demo toggles this overlay with F6. The optional `GVPTMotorcycleLeanModule` can be attached to a two-wheel vehicle setup to provide a basic lean spring-damper assist; it is not a full motorcycle simulation.
 
 ## 8. Engine temperature and forced induction
 
