@@ -22,7 +22,7 @@ A modular, open-source vehicle physics addon for **Godot 4.8**. GVPT is being de
 - Wheel toe/camber alignment parameters and axle anti-roll bar coupling.
 - Optional ABS, traction control, yaw-rate stability-assist, and steering-aware torque-vectoring approximations.
 - Modular vehicle force resources, including quadratic aerodynamic drag and speed-squared downforce.
-- Component health and damage/repair hooks for engine, transmission, suspension, steering, brakes, tires, and body, plus optional collision-triggered damage.
+- Component health and damage/repair hooks for engine, transmission, suspension, steering, brakes, tires, and body, plus optional collision-triggered damage and transform-based visual deformation/detachment.
 - Engine thermal behavior, overheat torque derating, turbo spool, and supercharger torque bonus.
 - Clutch torque capacity and optional automatic torque-converter multiplication approximation.
 - Surface grip profiles selected through collider metadata (`gvpt_surface_id`), with separate longitudinal and lateral grip multipliers.
@@ -33,7 +33,7 @@ A modular, open-source vehicle physics addon for **Godot 4.8**. GVPT is being de
 
 ## Demo features
 
-The demo includes a live telemetry overlay (speed, engine RPM, engine temperature, turbo spool, gear, per-wheel contact state, slip ratio, and surface ID), a force/contact visualizer, and a CSV recorder. Drive forward to cross the asphalt, gravel, and ice test patches and compare the reported grip behavior.
+The demo includes a live telemetry overlay (speed, engine RPM, engine temperature, turbo spool, gear, per-wheel contact state, slip ratio, and surface ID), a force/contact visualizer, a CSV recorder, and a detachable front-bumper damage example. Drive forward to cross the asphalt, gravel, and ice test patches and compare the reported grip behavior.
 
 ## Demo controls
 
@@ -48,7 +48,7 @@ The demo includes a live telemetry overlay (speed, engine RPM, engine temperatur
 - **F7:** toggle torque vectoring
 - **F8:** toggle automatic/manual transmission
 - **C:** clutch pedal
-- **1–5:** apply sample component damage; **H:** repair all components
+- **1–6:** apply sample component damage (6 = body); **H:** repair all components
 
 The demo loads the reusable Sports RWD preset: front wheels steer and rear wheels receive engine torque. Other starter presets are in `examples/presets/`. Set drive_weight on wheel resources to configure front-, rear-, or all-wheel-drive torque distribution. Set each driven wheel's drive_group to `front` or `rear`, then assign the corresponding differential resource to the vehicle. Differential locking is currently a simplified speed-based torque-bias approximation. Default gear indices are **0 = reverse, 1 = neutral, 2 = first**, then higher forward gears.
 
