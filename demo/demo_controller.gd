@@ -7,11 +7,13 @@ var vehicle: GVPTVehicle
 var telemetry_label: Label
 var telemetry_recorder: GVPTTelemetryRecorder
 var debug_visualizer: GVPTDebugVisualizer
+var wheel_visuals: Array[Node3D] = []
 
 func _enter_tree() -> void:
 	vehicle = get_node("Vehicle") as GVPTVehicle
 	var demo_preset := GVPTSportsRwdPreset.new()
 	demo_preset.apply_to(vehicle)
+	_create_wheel_visuals()
 
 func _ready() -> void:
 	_setup_surface_profiles()
@@ -34,6 +36,7 @@ func _process(_delta: float) -> void:
 	vehicle.steering_input = (1.0 if Input.is_key_pressed(KEY_D) else 0.0) - (1.0 if Input.is_key_pressed(KEY_A) else 0.0)
 	vehicle.handbrake_input = 1.0 if Input.is_key_pressed(KEY_SPACE) else 0.0
 	vehicle.clutch_pedal_input = 1.0 if Input.is_key_pressed(KEY_C) else 0.0
+	_update_wheel_visuals(_delta)
 	var camera_target: Vector3 = vehicle.global_position + Vector3(0.0, 5.0, 10.0)
 	camera.global_position = camera.global_position.lerp(camera_target, 1.0 - exp(-4.0 * _delta))
 	camera.look_at(vehicle.global_position + Vector3(0.0, 1.0, -4.0), Vector3.UP)
@@ -122,6 +125,58 @@ func _setup_surface_profiles() -> void:
 	vehicle.stability_config.traction_control_enabled = true
 	vehicle.stability_config.stability_control_enabled = true
 	$Ground.set_meta(&"gvpt_surface_id", &"asphalt")
+
+func _create_wheel_visuals() -> void:
+	wheel_visuals.clear()
+	for wheel: GVPTWheelConfig in vehicle.wheel_configs:
+		var wheel_root := Node3D.new()
+		wheel_root.name = "%s_Visual" % String(wheel.name)
+		wheel_root.position = wheel.mount_position + Vector3.DOWN * wheel.suspension_rest_length
+		vehicle.add_child(wheel_root)
+
+		var tire_mesh := MeshInstance3D.new()
+		var tire_cylinder := CylinderMesh.new()
+		tire_cylinder.top_radius = wheel.radius
+		tire_cylinder.bottom_radius = wheel.radius
+		tire_cylinder.height = 0.24
+		tire_cylinder.radial_segments = 24
+		tire_mesh.mesh = tire_cylinder
+		tire_mesh.rotation.z = PI * 0.5
+		var tire_material := StandardMaterial3D.new()
+		tire_material.albedo_color = Color(0.035, 0.04, 0.045)
+		tire_material.roughness = 0.92
+		tire_mesh.material_override = tire_material
+		wheel_root.add_child(tire_mesh)
+
+		var rim_mesh := MeshInstance3D.new()
+		var rim_cylinder := CylinderMesh.new()
+		rim_cylinder.top_radius = wheel.radius * 0.52
+		rim_cylinder.bottom_radius = wheel.radius * 0.52
+		rim_cylinder.height = 0.245
+		rim_cylinder.radial_segments = 20
+		rim_mesh.mesh = rim_cylinder
+		rim_mesh.rotation.z = PI * 0.5
+		var rim_material := StandardMaterial3D.new()
+		rim_material.albedo_color = Color(0.38, 0.4, 0.43)
+		rim_material.metallic = 0.85
+		rim_material.roughness = 0.28
+		rim_mesh.material_override = rim_material
+		wheel_root.add_child(rim_mesh)
+		wheel_visuals.append(wheel_root)
+
+func _update_wheel_visuals(delta: float) -> void:
+	for index: int in range(mini(wheel_visuals.size(), vehicle.wheel_configs.size())):
+		var wheel: GVPTWheelConfig = vehicle.wheel_configs[index]
+		var visual: Node3D = wheel_visuals[index]
+		var suspension_length: float = wheel.suspension_rest_length + wheel.suspension_travel
+		var angular_velocity: float = 0.0
+		if index < vehicle.wheel_telemetry.size():
+			var telemetry: Dictionary = vehicle.wheel_telemetry[index]
+			suspension_length = float(telemetry.get("suspension_length", suspension_length))
+			angular_velocity = float(telemetry.get("wheel_angular_velocity", 0.0))
+		visual.position = wheel.mount_position + Vector3.DOWN * suspension_length
+		visual.rotation.y = deg_to_rad(-vehicle.steering_input * vehicle.max_steering_angle_degrees) if wheel.can_steer else 0.0
+		visual.rotate_object_local(Vector3.RIGHT, angular_velocity * delta)
 
 func _create_damage_visuals() -> void:
 	var bumper := Node3D.new()
