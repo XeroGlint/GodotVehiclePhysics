@@ -10,7 +10,8 @@ var debug_visualizer: GVPTDebugVisualizer
 
 func _enter_tree() -> void:
 	vehicle = get_node("Vehicle") as GVPTVehicle
-	_create_test_wheels()
+	var demo_preset := GVPTSportsRwdPreset.new()
+	demo_preset.apply_to(vehicle)
 
 func _ready() -> void:
 	_setup_surface_profiles()
@@ -84,29 +85,6 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			vehicle.repair_component(GVPTDamageState.Component.TIRES, 1.0)
 			vehicle.repair_component(GVPTDamageState.Component.BODY, 1.0)
 
-func _create_test_wheels() -> void:
-	var positions: Array[Vector3] = [
-		Vector3(-0.85, -0.15, -1.25),
-		Vector3(0.85, -0.15, -1.25),
-		Vector3(-0.85, -0.15, 1.25),
-		Vector3(0.85, -0.15, 1.25)
-	]
-	for index: int in range(positions.size()):
-		var wheel: GVPTWheelConfig = GVPTWheelConfig.new()
-		wheel.name = StringName("Wheel_%d" % (index + 1))
-		wheel.mount_position = positions[index]
-		wheel.radius = 0.35
-		wheel.suspension_rest_length = 0.45
-		wheel.suspension_travel = 0.2
-		wheel.spring_rate = 30000.0
-		wheel.compression_damping = 3500.0
-		wheel.rebound_damping = 4500.0
-		wheel.can_steer = index < 2
-		wheel.drive_group = &"front" if index < 2 else &"rear"
-		wheel.axle_group = &"front" if index < 2 else &"rear"
-		wheel.drive_weight = 1.0 if index >= 2 else 0.0
-		vehicle.wheel_configs.append(wheel)
-
 func _setup_surface_profiles() -> void:
 	var asphalt: GVPTSurfaceProfile = GVPTSurfaceProfile.new()
 	asphalt.surface_id = &"asphalt"
@@ -140,14 +118,6 @@ func _setup_surface_profiles() -> void:
 	vehicle.stability_config.abs_enabled = true
 	vehicle.stability_config.traction_control_enabled = true
 	vehicle.stability_config.stability_control_enabled = true
-	var aero := GVPTAerodynamicsModule.new()
-	var aero_settings := GVPTAerodynamicsConfig.new()
-	aero_settings.enabled = true
-	aero_settings.drag_coefficient = 0.32
-	aero_settings.frontal_area_square_metres = 2.2
-	aero_settings.downforce_coefficient = 0.18
-	aero.settings = aero_settings
-	vehicle.vehicle_modules.append(aero)
 	$Ground.set_meta(&"gvpt_surface_id", &"asphalt")
 
 func _create_surface_test_patches() -> void:
