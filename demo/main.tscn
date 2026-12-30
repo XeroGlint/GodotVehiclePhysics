@@ -1,4 +1,4 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://addons/gvpt/vehicle/gvpt_vehicle.gd" id="1_vehicle"]
 [ext_resource type="Script" path="res://demo/demo_controller.gd" id="2_controller"]
@@ -33,9 +33,9 @@ position = Vector3(0, 0.05, 0)
 mesh = SubResource("BoxMesh_chassis")
 
 [node name="Ground" type="StaticBody3D" parent="."]
-position = Vector3(0, -0.1, 0)
 
 [node name="GroundCollision" type="CollisionShape3D" parent="Ground"]
+position = Vector3(0, -0.1, 0)
 shape = SubResource("BoxShape3D_ground")
 
 [node name="GroundVisual" type="MeshInstance3D" parent="Ground"]
