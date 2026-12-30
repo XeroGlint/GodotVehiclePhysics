@@ -34,7 +34,7 @@ The compression damping coefficient is used while compressing; rebound damping i
 
 ## Applying force
 
-The spring and damper forces are combined and applied along the vehicle's suspension-up axis at the raycast contact point. Applying force away from the chassis centre of mass naturally produces pitch and roll moments.
+The spring and damper forces are combined and applied along the vehicle's suspension-up axis at the raycast contact point. Godot's direct-body-state API expects the force position and velocity-query offset as a world-space offset from the body origin; the implementation uses that convention. Applying force away from the chassis centre of mass naturally produces pitch and roll moments.
 
 Godot's normal rigid-body gravity integration remains enabled. GVPT adds suspension forces in `_integrate_forces`; it does not replace the engine's gravity integration.
 
