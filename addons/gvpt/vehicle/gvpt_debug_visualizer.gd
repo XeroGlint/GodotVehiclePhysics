@@ -39,6 +39,7 @@ func _process(_delta: float) -> void:
 		if show_tire_forces:
 			var tire_force: Vector3 = wheel_data.get("tire_force", Vector3.ZERO)
 			_add_line(_force_mesh, contact, contact + tire_force * vector_scale)
+	_finish_meshes()
 
 func _create_line_mesh(line_color: Color) -> ImmediateMesh:
 	var mesh := ImmediateMesh.new()
@@ -60,6 +61,6 @@ func _add_line(mesh: ImmediateMesh, start: Vector3, finish: Vector3) -> void:
 	mesh.surface_add_vertex(to_local(finish))
 
 func _finish_meshes() -> void:
-	for mesh: ImmediateMesh in [_ray_mesh, _normal_mesh, _force_mesh]:
-		if mesh.get_surface_count() == 0:
-			mesh.surface_end()
+	_ray_mesh.surface_end()
+	_normal_mesh.surface_end()
+	_force_mesh.surface_end()
