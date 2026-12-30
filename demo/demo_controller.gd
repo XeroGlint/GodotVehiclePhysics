@@ -60,8 +60,13 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_5:
 			vehicle.apply_component_damage(GVPTDamageState.Component.TIRES, 0.25)
 		KEY_H:
-			for component: int in range(GVPTDamageState.Component.size()):
-				vehicle.repair_component(component, 1.0)
+			vehicle.repair_component(GVPTDamageState.Component.ENGINE, 1.0)
+			vehicle.repair_component(GVPTDamageState.Component.TRANSMISSION, 1.0)
+			vehicle.repair_component(GVPTDamageState.Component.SUSPENSION, 1.0)
+			vehicle.repair_component(GVPTDamageState.Component.STEERING, 1.0)
+			vehicle.repair_component(GVPTDamageState.Component.BRAKES, 1.0)
+			vehicle.repair_component(GVPTDamageState.Component.TIRES, 1.0)
+			vehicle.repair_component(GVPTDamageState.Component.BODY, 1.0)
 
 func _create_test_wheels() -> void:
 	var positions: Array[Vector3] = [
