@@ -43,5 +43,6 @@ func _create_test_wheels() -> void:
 		wheel.compression_damping = 3500.0
 		wheel.rebound_damping = 4500.0
 		wheel.can_steer = index < 2
+		wheel.drive_group = &"front" if index < 2 else &"rear"
 		wheel.drive_weight = 1.0 if index >= 2 else 0.0
 		vehicle.wheel_configs.append(wheel)
