@@ -11,7 +11,7 @@ func physics_step(vehicle: RigidBody3D, state: PhysicsDirectBodyState3D) -> void
 	var speed: float = absf(state.linear_velocity.dot(forward))
 	var speed_factor: float = clampf(speed / maxf(settings.full_lean_speed_mps, 0.1), 0.0, 1.0)
 	var steering: float = float(vehicle.get("steering_input"))
-	var target_lean: float = deg_to_rad(settings.maximum_lean_degrees) * speed_factor * steering
+	var target_lean: float = -deg_to_rad(settings.maximum_lean_degrees) * speed_factor * steering
 	var right_axis: Vector3 = state.transform.basis.x.normalized()
 	var up_axis: Vector3 = state.transform.basis.y.normalized()
 	var current_lean: float = atan2(right_axis.dot(Vector3.UP), up_axis.dot(Vector3.UP))
