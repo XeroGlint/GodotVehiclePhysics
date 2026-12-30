@@ -5,6 +5,7 @@ extends Node3D
 
 func _ready() -> void:
 	_create_test_wheels()
+	_setup_surface_profiles()
 
 func _process(_delta: float) -> void:
 	vehicle.throttle_input = 1.0 if Input.is_key_pressed(KEY_W) else 0.0
@@ -46,3 +47,24 @@ func _create_test_wheels() -> void:
 		wheel.drive_group = &"front" if index < 2 else &"rear"
 		wheel.drive_weight = 1.0 if index >= 2 else 0.0
 		vehicle.wheel_configs.append(wheel)
+
+func _setup_surface_profiles() -> void:
+	# The demo floor is tagged as asphalt. Add other profiles to the vehicle
+	# so the same setup can be reused by gravel, dirt, or ice colliders.
+	var asphalt: GVPTSurfaceProfile = GVPTSurfaceProfile.new()
+	asphalt.surface_id = &"asphalt"
+	asphalt.longitudinal_grip_multiplier = 1.0
+	asphalt.lateral_grip_multiplier = 1.0
+
+	var gravel: GVPTSurfaceProfile = GVPTSurfaceProfile.new()
+	gravel.surface_id = &"gravel"
+	gravel.longitudinal_grip_multiplier = 0.65
+	gravel.lateral_grip_multiplier = 0.7
+
+	var ice: GVPTSurfaceProfile = GVPTSurfaceProfile.new()
+	ice.surface_id = &"ice"
+	ice.longitudinal_grip_multiplier = 0.12
+	ice.lateral_grip_multiplier = 0.1
+
+	vehicle.surface_profiles = [asphalt, gravel, ice]
+	$Ground.set_meta(&"gvpt_surface_id", &"asphalt")
