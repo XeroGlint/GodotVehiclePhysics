@@ -376,7 +376,7 @@ func _update_powertrain(delta: float, body_transform: Transform3D, linear_veloci
 	var thermal_load: float = throttle_input * engine_config.heat_rate_c_per_second
 	var cooling: float = maxf(engine_temperature_c - engine_config.ambient_temperature_c, 0.0) * engine_config.cooling_rate_per_second * (1.0 + absf(vehicle_speed) * engine_config.speed_cooling_factor)
 	engine_temperature_c = maxf(engine_config.ambient_temperature_c, engine_temperature_c + (thermal_load - cooling) * delta)
-	var turbo_target: float = throttle_input * clampf(normalized_rpm if "normalized_rpm" in locals() else inverse_lerp(engine_config.idle_rpm, engine_config.redline_rpm, engine_rpm), 0.0, 1.0) if engine_config.turbo_enabled else 0.0
+	var turbo_target: float = throttle_input * clampf(inverse_lerp(engine_config.idle_rpm, engine_config.redline_rpm, engine_rpm), 0.0, 1.0) if engine_config.turbo_enabled else 0.0
 	var turbo_rate: float = engine_config.turbo_spool_rate if turbo_target > turbo_spool else engine_config.turbo_unspool_rate
 	turbo_spool = move_toward(turbo_spool, turbo_target, maxf(turbo_rate, 0.0) * delta)
 
@@ -402,7 +402,8 @@ func _update_powertrain(delta: float, body_transform: Transform3D, linear_veloci
 		var clutch_torque: float = minf(current_engine_torque_nm, transmission_config.clutch_capacity_nm) * clutch_engagement
 		var converter_multiplier: float = 1.0
 		if transmission_config.automatic and transmission_config.torque_converter_enabled:
-			var speed_ratio: float = clampf(absf(vehicle_speed) / maxf(transmission_config.converter_stall_speed_rpm * TAU / 60.0 * 0.35, 0.1), 0.0, 1.0)
+			var converter_slip_rpm: float = maxf(engine_rpm - coupled_rpm, 0.0)
+			var speed_ratio: float = clampf(1.0 - converter_slip_rpm / maxf(transmission_config.converter_stall_speed_rpm, 1.0), 0.0, 1.0)
 			converter_multiplier = lerpf(transmission_config.converter_max_torque_multiplication, 1.0, speed_ratio)
 		wheel_torque = clutch_torque * converter_multiplier * gear_ratio * transmission_config.final_drive_ratio * transmission_config.drivetrain_efficiency
 		if throttle_input <= 0.02 and absf(vehicle_speed) > 0.2:
