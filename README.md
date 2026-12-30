@@ -33,7 +33,7 @@ A modular, open-source vehicle physics addon for **Godot 4.8**. GVPT is being de
 
 ## Demo features
 
-The demo includes a live telemetry overlay (speed, engine RPM, engine temperature, turbo spool, gear, per-wheel contact state, slip ratio, and surface ID), a force/contact visualizer, a CSV recorder, and a detachable front-bumper damage example. Drive forward to cross the asphalt, gravel, and ice test patches and compare the reported grip behavior.
+The demo includes a live telemetry overlay (speed, engine RPM, engine temperature, turbo spool, gear, per-wheel contact state, slip ratio, and surface ID), a force/contact visualizer, a CSV recorder, animated tire/rim meshes, and a detachable front-bumper damage example. Drive forward to cross the asphalt, gravel, and ice test patches and compare the reported grip behavior.
 
 ## Demo controls
 
