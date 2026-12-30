@@ -21,7 +21,7 @@ GVPT is developed in small, testable milestones. A feature is not complete until
 - [x] Basic service braking and rear/non-steering-wheel handbrake
 - [x] Simplified friction-circle force limit
 - [x] Surface grip profiles using collider metadata tags
-- [ ] Surface profile demo course and grip tuning
+- [x] Surface profile demo course and grip tuning
 - [ ] Runtime validation and tire-force tuning
 
 ## 3. Powertrain
@@ -32,7 +32,7 @@ GVPT is developed in small, testable milestones. A feature is not complete until
 - [x] Per-wheel configurable drive torque distribution (FWD/RWD/AWD setup)
 - [x] Runtime control clamping and common configuration warnings
 - [x] Initial wheel angular velocity and rotational inertia
-- [x] Slip-speed-based longitudinal tire force and wheel reaction torque
+- [x] Normalized slip-ratio longitudinal tire force and wheel reaction torque
 - [x] Per-wheel brake torque and airborne wheel spin
 - [ ] Validate wheel rotational dynamics and tune tire stiffness
 - [x] Initial open/limited-slip-style/locked-approximation differential torque distribution
@@ -43,11 +43,15 @@ GVPT is developed in small, testable milestones. A feature is not complete until
 - [x] Initial axle differential torque-bias approximation
 - [ ] Drifting and stability assists
 - [ ] Damage hooks
-- [ ] Debug overlays and telemetry export
+- [x] Live demo telemetry overlay
+- [ ] Telemetry export
 
 ## 5. Release quality
-- [ ] Automated validation project
-- [ ] Documentation and tuning guide
+- [x] Headless checks for slip ratio, grip cap, surface lookup, and differential torque distribution
+- [x] Godot 4.8 GitHub Actions validation workflow
+- [x] Documentation and tuning guide
+- [x] Standalone addon README and bundled MIT license
+- [x] Asset Library submission checklist
 - [ ] Example vehicle scenes
 - [ ] Versioned release and compatibility notes
 
