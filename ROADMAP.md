@@ -17,10 +17,11 @@ GVPT is developed in small, testable milestones. A feature is not considered com
 - [ ] Add in-scene force/contact debug visualization
 
 ## 2. Tire and chassis behavior
-- [ ] Longitudinal and lateral tire forces
-- [ ] Braking and handbrake
-- [ ] Wheel slip and traction limits
+- [x] Initial longitudinal braking and lateral tire forces
+- [x] Basic service braking and rear/non-steering-wheel handbrake
+- [x] Simplified friction-circle force limit
 - [ ] Surface grip profiles
+- [ ] Runtime validation and tire-force tuning
 
 ## 3. Powertrain
 - [ ] Engine torque curve and RPM
