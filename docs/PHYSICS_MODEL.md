@@ -42,10 +42,18 @@ Godot's normal rigid-body gravity integration remains enabled. GVPT adds suspens
 
 `GVPTVehicle.wheel_telemetry` stores the latest per-wheel dictionaries. Each grounded wheel reports contact position/normal, suspension length, compression, compression velocity, spring force, damper force, and total force. The `suspension_telemetry_updated` signal is emitted after each completed wheel pass.
 
+## First-pass tire forces
+
+The current tire approximation projects the contact-point velocity onto a steered wheel-forward axis and a lateral axis. Lateral force opposes lateral velocity. Service braking and the handbrake generate a longitudinal force opposing forward/reverse motion. The combined force is capped by a simplified friction circle:
+
+`longitudinal_force² + lateral_force² <= (normal_load * grip)²`
+
+Normal load is estimated from the suspension force and the alignment between the suspension axis and contact normal. This is a useful first step for handling feel, but it is not a full tire model: it does not yet simulate wheel angular velocity, slip ratio, relaxation length, load sensitivity, or a Pacejka curve.
+
 ## Current limitations
 
 - One ray per wheel; no multi-ray contact patch.
-- No tire friction, wheel rotation, braking, steering geometry, or drivetrain yet.
+- No wheel angular rotation, engine drive torque, proper slip-ratio model, steering geometry, or drivetrain yet.
 - No terrain material grip selection yet.
 - The first-pass model assumes the suspension axis follows the chassis up axis.
 - Runtime behavior, collision edge cases, and parameter tuning still need validation in Godot 4.8.
