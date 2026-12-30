@@ -22,4 +22,4 @@ func physics_step(vehicle: RigidBody3D, state: PhysicsDirectBodyState3D) -> void
 		if settings.apply_downforce_at_center_of_mass:
 			state.apply_central_force(down_direction * downforce)
 		else:
-			state.apply_force(down_direction * downforce, -state.transform.basis.y * 0.5)
+			state.apply_force(down_direction * downforce, state.transform.basis * settings.downforce_position_offset_local)
