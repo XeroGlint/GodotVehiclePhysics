@@ -5,6 +5,7 @@ extends RigidBody3D
 
 signal suspension_telemetry_updated(telemetry: Array[Dictionary])
 signal powertrain_telemetry_updated(telemetry: Dictionary)
+signal component_damaged(component: int, remaining_health: float)
 
 @export var wheel_configs: Array[GVPTWheelConfig] = []
 @export var engine_config: GVPTEngineConfig
@@ -18,6 +19,13 @@ signal powertrain_telemetry_updated(telemetry: Dictionary)
 @export var front_axle: GVPTAxleConfig
 @export var rear_axle: GVPTAxleConfig
 @export var vehicle_modules: Array[GVPTVehicleModule] = []
+@export var torque_vectoring_config: GVPTTorqueVectoringConfig
+
+@export_group("Collision damage")
+@export var collision_damage_enabled: bool = false
+@export_range(1.0, 50.0, 0.5) var collision_damage_threshold_mps: float = 12.0
+@export_range(0.0, 0.2, 0.001) var collision_damage_per_mps: float = 0.02
+@export_range(0.0, 10.0, 0.1) var collision_damage_cooldown: float = 1.0
 
 @export_group("Suspension")
 @export_flags_3d_physics var suspension_collision_mask: int = 1
@@ -53,6 +61,7 @@ var wheel_telemetry: Array[Dictionary] = []
 var wheel_angular_velocities: Array[float] = []
 var tire_force_history: Array[Vector3] = []
 var _effective_steering_input: float = 0.0
+var _collision_damage_cooldown_timer: float = 0.0
 
 func _ready() -> void:
 	if engine_config == null:
@@ -78,6 +87,13 @@ func _ready() -> void:
 	if rear_axle == null:
 		rear_axle = GVPTAxleConfig.new()
 		rear_axle.axle_group = &"rear"
+	if torque_vectoring_config == null:
+		torque_vectoring_config = GVPTTorqueVectoringConfig.new()
+	if collision_damage_enabled:
+		contact_monitor = true
+		max_contacts_reported = maxi(max_contacts_reported, 4)
+		if not body_entered.is_connected(_on_collision_body_entered):
+			body_entered.connect(_on_collision_body_entered)
 	_validate_configuration()
 
 func _validate_configuration() -> void:
@@ -145,6 +161,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	if tire_force_history.size() != wheel_configs.size():
 		tire_force_history.resize(wheel_configs.size())
 	wheel_telemetry.clear()
+	_collision_damage_cooldown_timer = maxf(_collision_damage_cooldown_timer - state.step, 0.0)
 	var body_transform: Transform3D = state.transform
 	_update_powertrain(state.step, body_transform, state.linear_velocity)
 	_effective_steering_input = steering_input * damage_state.steering_health
@@ -303,6 +320,10 @@ func _calculate_drive_torque_distribution(total_torque: float) -> Array[float]:
 			maximum_speed = maxf(maximum_speed, absf(wheel_angular_velocities[index]))
 		for index: int in indices:
 			var factor: float = 1.0
+			if torque_vectoring_config != null and torque_vectoring_config.enabled and indices.size() > 1:
+				var outside_wheel_factor: float = -signf(steering_input) * signf(wheel_configs[index].mount_position.x)
+				if outside_wheel_factor > 0.0:
+					factor *= 1.0 + torque_vectoring_config.strength * absf(steering_input) * (torque_vectoring_config.maximum_bias_ratio - 1.0)
 			if differential != null and differential.mode != GVPTDifferentialConfig.DifferentialMode.OPEN:
 				var normalized_speed_difference: float = 0.0
 				if maximum_speed > 0.1:
@@ -531,7 +552,21 @@ func _apply_anti_roll_bars(state: PhysicsDirectBodyState3D, suspension_up: Vecto
 				break
 
 func apply_component_damage(component: GVPTDamageState.Component, amount: float) -> float:
-	return damage_state.apply_damage(component, amount)
+	var remaining_health: float = damage_state.apply_damage(component, amount)
+	component_damaged.emit(component, remaining_health)
+	return remaining_health
+
+func _on_collision_body_entered(_body: Node) -> void:
+	if not collision_damage_enabled or _collision_damage_cooldown_timer > 0.0:
+		return
+	var impact_speed: float = linear_velocity.length()
+	if impact_speed < collision_damage_threshold_mps:
+		return
+	var damage_amount: float = clampf((impact_speed - collision_damage_threshold_mps) * collision_damage_per_mps, 0.0, 1.0)
+	apply_component_damage(GVPTDamageState.Component.BODY, damage_amount)
+	if impact_speed >= collision_damage_threshold_mps * 2.0:
+		apply_component_damage(GVPTDamageState.Component.ENGINE, damage_amount * 0.2)
+	_collision_damage_cooldown_timer = collision_damage_cooldown
 
 func repair_component(component: GVPTDamageState.Component, amount: float) -> float:
 	var repair_amount: float = maxf(amount, 0.0)
