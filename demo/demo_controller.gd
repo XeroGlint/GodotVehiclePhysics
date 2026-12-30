@@ -3,9 +3,14 @@ extends Node3D
 ## E/Q = shift up/down, R = reverse, N = neutral.
 @onready var vehicle: GVPTVehicle = $Vehicle
 
+var telemetry_label: Label
+
 func _ready() -> void:
 	_create_test_wheels()
 	_setup_surface_profiles()
+	_create_surface_test_patches()
+	_create_telemetry_overlay()
+	vehicle.powertrain_telemetry_updated.connect(_on_powertrain_telemetry_updated)
 
 func _process(_delta: float) -> void:
 	vehicle.throttle_input = 1.0 if Input.is_key_pressed(KEY_W) else 0.0
@@ -49,8 +54,6 @@ func _create_test_wheels() -> void:
 		vehicle.wheel_configs.append(wheel)
 
 func _setup_surface_profiles() -> void:
-	# The demo floor is tagged as asphalt. Add other profiles to the vehicle
-	# so the same setup can be reused by gravel, dirt, or ice colliders.
 	var asphalt: GVPTSurfaceProfile = GVPTSurfaceProfile.new()
 	asphalt.surface_id = &"asphalt"
 	asphalt.longitudinal_grip_multiplier = 1.0
@@ -68,3 +71,66 @@ func _setup_surface_profiles() -> void:
 
 	vehicle.surface_profiles = [asphalt, gravel, ice]
 	$Ground.set_meta(&"gvpt_surface_id", &"asphalt")
+
+func _create_surface_test_patches() -> void:
+	# Drive forward (-Z) to cross the three tagged test surfaces.
+	_create_surface_patch(&"gravel", Vector3(0.0, 0.05, -12.0), Vector3(14.0, 0.1, 8.0), Color(0.35, 0.29, 0.2))
+	_create_surface_patch(&"ice", Vector3(0.0, 0.05, -24.0), Vector3(14.0, 0.1, 8.0), Color(0.55, 0.75, 0.86))
+	_create_surface_patch(&"asphalt", Vector3(0.0, 0.05, -36.0), Vector3(14.0, 0.1, 8.0), Color(0.18, 0.19, 0.2))
+
+func _create_surface_patch(surface_id: StringName, patch_position: Vector3, patch_size: Vector3, patch_color: Color) -> void:
+	var body := StaticBody3D.new()
+	body.name = "%s_Surface" % String(surface_id).capitalize()
+	body.position = patch_position
+	body.set_meta(&"gvpt_surface_id", surface_id)
+	add_child(body)
+
+	var collision := CollisionShape3D.new()
+	var box_shape := BoxShape3D.new()
+	box_shape.size = patch_size
+	collision.shape = box_shape
+	body.add_child(collision)
+
+	var visual := MeshInstance3D.new()
+	var box_mesh := BoxMesh.new()
+	box_mesh.size = patch_size
+	visual.mesh = box_mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = patch_color
+	material.roughness = 0.9
+	visual.material_override = material
+	body.add_child(visual)
+
+func _create_telemetry_overlay() -> void:
+	var canvas := CanvasLayer.new()
+	canvas.name = "TelemetryOverlay"
+	add_child(canvas)
+
+	telemetry_label = Label.new()
+	telemetry_label.position = Vector2(16.0, 16.0)
+	telemetry_label.add_theme_font_size_override("font_size", 16)
+	telemetry_label.add_theme_color_override("font_color", Color(0.9, 0.95, 1.0))
+	canvas.add_child(telemetry_label)
+
+func _on_powertrain_telemetry_updated(powertrain: Dictionary) -> void:
+	var speed_kmh: float = float(powertrain.get("vehicle_speed_mps", 0.0)) * 3.6
+	var gear_text: String = "R" if vehicle.current_gear == 0 else ("N" if vehicle.current_gear == 1 else str(vehicle.current_gear - 1))
+	var lines: PackedStringArray = [
+		"GVPT DEBUG TELEMETRY",
+		"Speed: %.1f km/h    Engine: %.0f RPM    Gear: %s%s" % [
+			speed_kmh,
+			float(powertrain.get("engine_rpm", 0.0)),
+			gear_text,
+			" (SHIFTING)" if bool(powertrain.get("shifting", false)) else ""
+		],
+		"Wheel telemetry:"
+	]
+	for wheel_data: Dictionary in vehicle.wheel_telemetry:
+		var wheel_name: String = str(wheel_data.get("wheel_name", "Wheel"))
+		var contact_text: String = "grounded" if bool(wheel_data.get("grounded", false)) else "airborne"
+		var slip_ratio: float = float(wheel_data.get("longitudinal_slip_ratio", 0.0))
+		var surface_id: String = str(wheel_data.get("surface_id", "—"))
+		lines.append("%s: %s | slip %+.2f | %s" % [wheel_name, contact_text, slip_ratio, surface_id])
+	lines.append("")
+	lines.append("W/S throttle/brake | A/D steer | Space handbrake | E/Q shift | R reverse | N neutral")
+	telemetry_label.text = "\n".join(lines)
