@@ -2,12 +2,28 @@
 
 A modular, open-source vehicle physics addon for **Godot 4.8**. GVPT is being developed as a reusable foundation for cars and other wheeled vehicles, with an emphasis on understandable physics, configurable resources, and in-editor debugging.
 
-> **Status:** Early development. The repository currently contains the project scaffold only; vehicle simulation features are not implemented yet.
+> **Status:** Early development. The first raycast suspension implementation and a basic four-wheel test scene are now in the repository. The simulation has not yet been validated in a running Godot 4.8 editor.
+
+## Current implementation
+
+- Configurable wheel mount positions, wheel radius, suspension travel, spring rate, and compression/rebound damping.
+- Per-wheel downward raycasts against a configurable physics collision mask.
+- Hooke's-law spring force and velocity-based damper force.
+- Suspension forces applied at each wheel contact point, allowing chassis pitch and roll.
+- Per-wheel telemetry containing contact state, compression, spring force, damper force, and total force.
+- Basic keyboard-controlled suspension demo.
+
+## Demo controls
+
+- **W / S:** throttle / brake input placeholders (powertrain not implemented yet)
+- **A / D:** steering input placeholder (steering/tire forces not implemented yet)
+- **Space:** handbrake input placeholder (braking not implemented yet)
+
+The current demo is for suspension behavior only. It will not drive under engine power until the drivetrain and tire-force milestones are implemented.
 
 ## Planned features
 
-- Raycast-based suspension using spring and damper forces
-- Wheel contact, tire grip, braking, and traction
+- Longitudinal and lateral tire forces, braking, traction, and wheel slip
 - Engine torque curves and RPM simulation
 - Manual and automatic transmissions
 - Front-, rear-, and all-wheel drive
@@ -24,7 +40,7 @@ A modular, open-source vehicle physics addon for **Godot 4.8**. GVPT is being de
 
 ## Installation
 
-During development, clone this repository and copy the `addons/gvpt` directory into your Godot project. Once the addon is usable, it will also be distributed through tagged releases.
+During development, clone this repository and copy the `addons/gvpt` directory into your Godot project. Enable **Project > Project Settings > Plugins > Godot Vehicle Physics Toolkit**.
 
 ## Development principles
 
