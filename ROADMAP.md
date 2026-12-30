@@ -30,7 +30,10 @@ GVPT is developed in small, testable milestones. A feature is not complete until
 - [x] Manual and basic automatic shifting
 - [x] Per-wheel configurable drive torque distribution (FWD/RWD/AWD setup)
 - [x] Runtime control clamping and common configuration warnings
-- [ ] Wheel angular velocity and rotational inertia
+- [x] Initial wheel angular velocity and rotational inertia
+- [x] Slip-speed-based longitudinal tire force and wheel reaction torque
+- [x] Per-wheel brake torque and airborne wheel spin
+- [ ] Validate wheel rotational dynamics and tune tire stiffness
 - [ ] Proper clutch torque capacity and differential models
 - [ ] Runtime validation and powertrain tuning
 
