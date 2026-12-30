@@ -23,6 +23,8 @@ Demo controls:
 - F4/F5: start/stop CSV telemetry recording
 - F6: toggle physics debug visualization
 - F7: toggle torque vectoring
+- F8: toggle automatic/manual transmission
+- C: clutch pedal
 - 1-5: apply sample damage; H: repair all components
 
 ## Option B: Add GVPT to an existing Godot project
