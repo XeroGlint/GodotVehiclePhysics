@@ -143,7 +143,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	_effective_steering_input = steering_input * damage_state.steering_health
 	if stability_config.stability_control_enabled:
 		var esc_correction: float = state.angular_velocity.y * stability_config.esc_yaw_rate_gain
-		_effective_steering_input = clampf(_effective_steering_input - esc_correction * stability_config.esc_strength, -1.0, 1.0)
+		if absf(esc_correction) >= stability_config.esc_activation_threshold:
+			_effective_steering_input = clampf(_effective_steering_input - esc_correction * stability_config.esc_strength, -1.0, 1.0)
 	for module: GVPTVehicleModule in vehicle_modules:
 		if module != null and module.enabled:
 			module.physics_step(self, state)
@@ -406,6 +407,10 @@ func _get_surface_grip(collider: Variant) -> Dictionary:
 	return {"surface_id": surface_id, "longitudinal": 1.0, "lateral": 1.0}
 
 func _calculate_tire_force(body_transform: Transform3D, contact_velocity: Vector3, contact_normal: Vector3, suspension_up: Vector3, wheel_config: GVPTWheelConfig, normal_load_estimate: float, wheel_angular_velocity: float, surface_longitudinal_grip: float, surface_lateral_grip: float) -> Dictionary:
+	if tire_config == null:
+		tire_config = GVPTTireConfig.new()
+	if damage_state == null:
+		damage_state = GVPTDamageState.new()
 	var result := {"force": Vector3.ZERO, "longitudinal_speed": 0.0, "longitudinal_slip_speed": 0.0, "longitudinal_slip_ratio": 0.0, "wheel_surface_speed": 0.0, "slip_angle_radians": 0.0, "lateral_speed": 0.0, "longitudinal_force": 0.0, "lateral_force": 0.0}
 	if not tire_forces_enabled or normal_load_estimate <= 0.0:
 		return result
