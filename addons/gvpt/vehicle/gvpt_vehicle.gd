@@ -1,11 +1,10 @@
 class_name GVPTVehicle
 extends RigidBody3D
-## Raycast suspension chassis with a first-pass tire-force approximation.
-##
-## Suspension and tire forces are evaluated in _integrate_forces at the
-## physics timestep. Built-in gravity integration remains enabled.
+## Raycast suspension chassis with first-pass tire and powertrain approximations.
+## Simulation runs in _integrate_forces; built-in gravity remains enabled.
 
 signal suspension_telemetry_updated(telemetry: Array[Dictionary])
+signal powertrain_telemetry_updated(telemetry: Dictionary)
 
 @export var wheel_configs: Array[GVPTWheelConfig] = []
 @export var engine_config: GVPTEngineConfig
@@ -17,7 +16,6 @@ signal suspension_telemetry_updated(telemetry: Array[Dictionary])
 
 @export_group("Tire forces")
 @export var tire_forces_enabled: bool = true
-## Linear force response coefficients in N per (m/s). Tune in the demo.
 @export_range(100.0, 30000.0, 100.0) var lateral_stiffness: float = 9000.0
 @export_range(100.0, 30000.0, 100.0) var braking_stiffness: float = 12000.0
 @export_range(0.0, 80.0, 1.0) var max_brake_force_per_wheel: float = 8000.0
@@ -28,42 +26,82 @@ signal suspension_telemetry_updated(telemetry: Array[Dictionary])
 @export_range(0.0, 1.0, 0.01) var throttle_input: float = 0.0
 @export_range(0.0, 1.0, 0.01) var brake_input: float = 0.0
 @export_range(0.0, 1.0, 0.01) var handbrake_input: float = 0.0
+## 0 = clutch engaged, 1 = clutch pedal fully depressed.
+@export_range(0.0, 1.0, 0.01) var clutch_pedal_input: float = 0.0
 
-## Latest per-wheel contact and force measurements. Useful for HUDs and tools.
+var engine_rpm: float = 850.0
+var current_gear: int = 2
+var current_engine_torque_nm: float = 0.0
+var current_wheel_torque_nm: float = 0.0
+var shift_timer: float = 0.0
+var powertrain_telemetry: Dictionary = {}
 var wheel_telemetry: Array[Dictionary] = []
 
+func _ready() -> void:
+	if engine_config == null:
+		engine_config = GVPTEngineConfig.new()
+	if transmission_config == null:
+		transmission_config = GVPTTransmissionConfig.new()
+	engine_rpm = engine_config.idle_rpm
+	current_gear = 2 if transmission_config.gear_ratios.size() > 2 else 1
+
+func shift_up() -> void:
+	if transmission_config == null or current_gear >= transmission_config.gear_ratios.size() - 1:
+		return
+	if current_gear == 1:
+		current_gear = 2
+	elif current_gear >= 2:
+		current_gear += 1
+	_start_gear_shift()
+
+func shift_down() -> void:
+	if transmission_config == null:
+		return
+	if current_gear > 2:
+		current_gear -= 1
+	elif current_gear == 2:
+		current_gear = 1
+	_start_gear_shift()
+
+func select_reverse() -> void:
+	if transmission_config == null or transmission_config.gear_ratios.is_empty():
+		return
+	current_gear = 0
+	_start_gear_shift()
+
+func select_neutral() -> void:
+	if transmission_config == null or transmission_config.gear_ratios.size() < 2:
+		return
+	current_gear = 1
+	_start_gear_shift()
+
+func _start_gear_shift() -> void:
+	if transmission_config != null:
+		shift_timer = transmission_config.shift_duration
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	wheel_telemetry.clear()
-
 	if not suspension_enabled:
 		return
 
 	var body_transform: Transform3D = state.transform
 	var suspension_up: Vector3 = body_transform.basis.y.normalized()
 	var space_state: PhysicsDirectSpaceState3D = state.get_space_state()
+	var wheel_drive_torque: float = _update_powertrain(state.step, body_transform, state.linear_velocity)
+	var total_drive_weight: float = 0.0
+	for configured_wheel: GVPTWheelConfig in wheel_configs:
+		if configured_wheel != null:
+			total_drive_weight += configured_wheel.drive_weight
 
 	for wheel_config: GVPTWheelConfig in wheel_configs:
 		if wheel_config == null:
 			continue
-
 		var mount_world: Vector3 = body_transform * wheel_config.mount_position
-		var ray_length: float = (
-			wheel_config.suspension_rest_length
-			+ wheel_config.suspension_travel
-			+ wheel_config.radius
-		)
+		var ray_length: float = wheel_config.suspension_rest_length + wheel_config.suspension_travel + wheel_config.radius
 		var ray_end: Vector3 = mount_world - suspension_up * ray_length
-
-		var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-			mount_world,
-			ray_end,
-			suspension_collision_mask,
-			[get_rid()]
-		)
+		var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(mount_world, ray_end, suspension_collision_mask, [get_rid()])
 		query.collide_with_areas = false
 		query.collide_with_bodies = true
-
 		var hit: Dictionary = space_state.intersect_ray(query)
 		if hit.is_empty():
 			wheel_telemetry.append(_make_airborne_telemetry(wheel_config))
@@ -71,52 +109,26 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 
 		var contact_position: Vector3 = hit["position"]
 		var contact_normal: Vector3 = hit["normal"].normalized()
-		var hit_distance: float = mount_world.distance_to(contact_position)
-		var suspension_length: float = hit_distance - wheel_config.radius
-		var minimum_length: float = (
-			wheel_config.suspension_rest_length - wheel_config.suspension_travel
-		)
-		var maximum_length: float = (
-			wheel_config.suspension_rest_length + wheel_config.suspension_travel
-		)
+		var suspension_length: float = mount_world.distance_to(contact_position) - wheel_config.radius
+		var minimum_length: float = wheel_config.suspension_rest_length - wheel_config.suspension_travel
+		var maximum_length: float = wheel_config.suspension_rest_length + wheel_config.suspension_travel
 		suspension_length = clampf(suspension_length, minimum_length, maximum_length)
-
-		var compression: float = maxf(
-			wheel_config.suspension_rest_length - suspension_length,
-			0.0
-		)
+		var compression: float = maxf(wheel_config.suspension_rest_length - suspension_length, 0.0)
 		var spring_force: float = wheel_config.spring_rate * compression
 
-		# Both direct-state methods use a world-space offset from body origin.
+		# The direct-state API expects a world-space offset from the body origin.
 		var contact_offset: Vector3 = contact_position - body_transform.origin
-		var contact_velocity: Vector3 = state.get_velocity_at_local_position(
-			contact_offset
-		)
-
-		# Positive velocity means the suspension is being compressed.
+		var contact_velocity: Vector3 = state.get_velocity_at_local_position(contact_offset)
 		var compression_velocity: float = -contact_velocity.dot(suspension_up)
-		var damping_rate: float = (
-			wheel_config.compression_damping
-			if compression_velocity >= 0.0
-			else wheel_config.rebound_damping
-		)
+		var damping_rate: float = wheel_config.compression_damping if compression_velocity >= 0.0 else wheel_config.rebound_damping
 		var damper_force: float = damping_rate * compression_velocity
 		var total_suspension_force: float = maxf(spring_force + damper_force, 0.0)
+		state.apply_force(suspension_up * total_suspension_force, contact_offset)
 
-		state.apply_force(
-			suspension_up * total_suspension_force,
-			contact_offset
-		)
-
-		var tire_result: Dictionary = _calculate_tire_force(
-			body_transform,
-			contact_offset,
-			contact_velocity,
-			contact_normal,
-			suspension_up,
-			wheel_config,
-			total_suspension_force
-		)
+		var wheel_drive_force: float = 0.0
+		if total_drive_weight > 0.0 and wheel_config.drive_weight > 0.0:
+			wheel_drive_force = wheel_drive_torque * wheel_config.drive_weight / total_drive_weight / wheel_config.radius
+		var tire_result: Dictionary = _calculate_tire_force(body_transform, contact_velocity, contact_normal, suspension_up, wheel_config, total_suspension_force, wheel_drive_force)
 		var tire_force: Vector3 = tire_result["force"]
 		if tire_force.length_squared() > 0.0:
 			state.apply_force(tire_force, contact_offset)
@@ -140,92 +152,110 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		})
 
 	suspension_telemetry_updated.emit(wheel_telemetry)
+	powertrain_telemetry_updated.emit(powertrain_telemetry)
 
+func _update_powertrain(delta: float, body_transform: Transform3D, linear_velocity: Vector3) -> float:
+	if engine_config == null or transmission_config == null:
+		return 0.0
+	shift_timer = maxf(shift_timer - delta, 0.0)
+	var gear_ratio: float = _get_current_gear_ratio()
+	var vehicle_speed: float = linear_velocity.dot(-body_transform.basis.z)
+	var coupled_rpm: float = engine_config.idle_rpm
+	if absf(gear_ratio) > 0.001:
+		var average_radius: float = 0.0
+		var driven_count: int = 0
+		for wheel: GVPTWheelConfig in wheel_configs:
+			if wheel != null and wheel.drive_weight > 0.0:
+				average_radius += wheel.radius
+				driven_count += 1
+		if driven_count > 0:
+			average_radius /= float(driven_count)
+			var wheel_angular_speed: float = absf(vehicle_speed) / maxf(average_radius, 0.05)
+			coupled_rpm = wheel_angular_speed * absf(gear_ratio) * transmission_config.final_drive_ratio * 60.0 / TAU
+			coupled_rpm = maxf(coupled_rpm, engine_config.idle_rpm)
 
-func _calculate_tire_force(
-	body_transform: Transform3D,
-	contact_offset: Vector3,
-	contact_velocity: Vector3,
-	contact_normal: Vector3,
-	suspension_up: Vector3,
-	wheel_config: GVPTWheelConfig,
-	normal_load_estimate: float
-) -> Dictionary:
-	var result := {
-		"force": Vector3.ZERO,
-		"longitudinal_speed": 0.0,
-		"lateral_speed": 0.0,
-		"longitudinal_force": 0.0,
-		"lateral_force": 0.0
+	var clutch_engagement: float = 1.0 - clutch_pedal_input
+	if shift_timer > 0.0:
+		clutch_engagement = 0.0
+	var free_rev_target: float = lerpf(engine_config.idle_rpm, engine_config.redline_rpm, throttle_input)
+	var rpm_target: float = lerpf(free_rev_target, coupled_rpm, clutch_engagement if absf(gear_ratio) > 0.001 else 0.0)
+	engine_rpm = move_toward(engine_rpm, clampf(rpm_target, engine_config.idle_rpm, engine_config.redline_rpm), engine_config.rpm_response_rate * delta)
+
+	if transmission_config.automatic and shift_timer <= 0.0:
+		if current_gear >= 2 and engine_rpm >= transmission_config.upshift_rpm:
+			shift_up()
+		elif current_gear > 2 and engine_rpm <= transmission_config.downshift_rpm:
+			shift_down()
+
+	var normalized_rpm: float = inverse_lerp(engine_config.idle_rpm, engine_config.redline_rpm, engine_rpm)
+	var torque_multiplier: float = 0.75
+	if engine_config.torque_curve != null:
+		torque_multiplier = engine_config.torque_curve.sample(normalized_rpm)
+	else:
+		torque_multiplier = clampf(1.0 - pow((normalized_rpm - 0.55) / 0.8, 2.0) * 0.25, 0.55, 1.0)
+	current_engine_torque_nm = engine_config.peak_torque_nm * torque_multiplier * throttle_input
+	var wheel_torque: float = 0.0
+	if absf(gear_ratio) > 0.001 and shift_timer <= 0.0:
+		wheel_torque = current_engine_torque_nm * gear_ratio * transmission_config.final_drive_ratio * transmission_config.drivetrain_efficiency * clutch_engagement
+		if throttle_input <= 0.02 and absf(vehicle_speed) > 0.2:
+			var engine_braking_torque: float = engine_config.peak_torque_nm * engine_config.engine_braking * absf(gear_ratio) * transmission_config.final_drive_ratio * transmission_config.drivetrain_efficiency * clutch_engagement
+			wheel_torque -= signf(vehicle_speed) * engine_braking_torque
+
+	current_wheel_torque_nm = wheel_torque
+	powertrain_telemetry = {
+		"engine_rpm": engine_rpm,
+		"engine_torque_nm": current_engine_torque_nm,
+		"wheel_torque_nm": current_wheel_torque_nm,
+		"gear_index": current_gear,
+		"gear_ratio": gear_ratio,
+		"clutch_engagement": clutch_engagement,
+		"shifting": shift_timer > 0.0,
+		"vehicle_speed_mps": vehicle_speed
 	}
+	return wheel_torque
+
+func _get_current_gear_ratio() -> float:
+	if transmission_config == null or current_gear < 0 or current_gear >= transmission_config.gear_ratios.size():
+		return 0.0
+	return transmission_config.gear_ratios[current_gear]
+
+func _calculate_tire_force(body_transform: Transform3D, contact_velocity: Vector3, contact_normal: Vector3, suspension_up: Vector3, wheel_config: GVPTWheelConfig, normal_load_estimate: float, drive_force: float) -> Dictionary:
+	var result := {"force": Vector3.ZERO, "longitudinal_speed": 0.0, "lateral_speed": 0.0, "longitudinal_force": 0.0, "lateral_force": 0.0}
 	if not tire_forces_enabled or normal_load_estimate <= 0.0:
 		return result
 
-	var steer_angle: float = 0.0
-	if wheel_config.can_steer:
-		steer_angle = deg_to_rad(
-			steering_input * max_steering_angle_degrees
-		)
-
-	var wheel_forward: Vector3 = (-body_transform.basis.z).rotated(
-		suspension_up,
-		steer_angle
-	)
-	wheel_forward = (
-		wheel_forward - contact_normal * wheel_forward.dot(contact_normal)
-	).normalized()
+	var steer_angle: float = deg_to_rad(steering_input * max_steering_angle_degrees) if wheel_config.can_steer else 0.0
+	var wheel_forward: Vector3 = (-body_transform.basis.z).rotated(suspension_up, steer_angle)
+	wheel_forward = (wheel_forward - contact_normal * wheel_forward.dot(contact_normal)).normalized()
 	if wheel_forward.length_squared() < 0.0001:
 		return result
-
 	var wheel_right: Vector3 = wheel_forward.cross(contact_normal).normalized()
 	var longitudinal_speed: float = contact_velocity.dot(wheel_forward)
 	var lateral_speed: float = contact_velocity.dot(wheel_right)
 
 	var brake_amount: float = brake_input * wheel_config.brake_weight
 	if not wheel_config.can_steer:
-		brake_amount = maxf(
-			brake_amount,
-			handbrake_input * wheel_config.brake_weight
-		)
-
-	var longitudinal_force: float = 0.0
+		brake_amount = maxf(brake_amount, handbrake_input * wheel_config.brake_weight)
+	var brake_force: float = 0.0
 	if absf(longitudinal_speed) > 0.01 and brake_amount > 0.0:
-		var desired_brake: float = (
-			-braking_stiffness * longitudinal_speed
-		)
-		var brake_limit: float = max_brake_force_per_wheel * brake_amount
-		longitudinal_force = clampf(desired_brake, -brake_limit, brake_limit)
+		brake_force = clampf(-braking_stiffness * longitudinal_speed, -max_brake_force_per_wheel * brake_amount, max_brake_force_per_wheel * brake_amount)
 
-	var lateral_force: float = (
-		-lateral_stiffness * lateral_speed * wheel_config.lateral_grip_multiplier
-	)
-
-	# A simple friction-circle cap prevents the combined tire force from
-	# exceeding the available normal load multiplied by the wheel grip.
+	var longitudinal_force: float = drive_force + brake_force
+	var lateral_force: float = -lateral_stiffness * lateral_speed * wheel_config.lateral_grip_multiplier
 	var normal_alignment: float = maxf(contact_normal.dot(suspension_up), 0.0)
-	var grip_limit: float = (
-		normal_load_estimate
-		* normal_alignment
-		* wheel_config.grip_multiplier
-	)
+	var grip_limit: float = normal_load_estimate * normal_alignment * wheel_config.grip_multiplier
 	var combined_force := Vector2(longitudinal_force, lateral_force)
 	if combined_force.length() > grip_limit and combined_force.length() > 0.0:
 		combined_force = combined_force.normalized() * grip_limit
-
 	longitudinal_force = combined_force.x
 	lateral_force = combined_force.y
-	var total_tire_force: Vector3 = (
-		wheel_forward * longitudinal_force
-		+ wheel_right * lateral_force
-	)
-
+	var total_tire_force: Vector3 = wheel_forward * longitudinal_force + wheel_right * lateral_force
 	result["force"] = total_tire_force
 	result["longitudinal_speed"] = longitudinal_speed
 	result["lateral_speed"] = lateral_speed
 	result["longitudinal_force"] = longitudinal_force
 	result["lateral_force"] = lateral_force
 	return result
-
 
 func _make_airborne_telemetry(wheel_config: GVPTWheelConfig) -> Dictionary:
 	return {
