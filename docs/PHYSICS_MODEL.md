@@ -54,7 +54,7 @@ These systems are intentionally simplified game controls. They are not wheel-spe
 
 ## Aerodynamics and modular force resources
 
-Vehicle modules derive from `GVPTVehicleModule` and receive the vehicle and direct physics state each physics tick. The included aerodynamics module applies quadratic drag and speed-squared downforce using configurable air density, drag/downforce coefficients, and reference areas. Custom modules can implement additional forces without modifying the core vehicle script. The included motorcycle lean module is a preliminary roll spring-damper assist for a two-wheel setup; it is not a complete motorcycle tire, countersteering, or balance simulation.
+Vehicle modules derive from `GVPTVehicleModule` and receive the vehicle and direct physics state each physics tick. The included aerodynamics module applies quadratic drag and speed-squared downforce using configurable air density, drag/downforce coefficients, reference areas, and a local center-of-pressure offset. Custom modules can implement additional forces without modifying the core vehicle script. The included motorcycle lean module is a preliminary roll spring-damper assist for a two-wheel setup; it is not a complete motorcycle tire, countersteering, or balance simulation.
 
 ## Component damage
 
@@ -77,13 +77,13 @@ wheel_telemetry stores per-wheel contact and force measurements. powertrain_tele
 ## Current limitations and validation
 
 - One ray per wheel; no multi-ray contact patch.
-- Engine RPM is still estimated from chassis speed rather than individual driven-wheel angular velocity.
+- Engine RPM is estimated from average driven-wheel angular speed; crankshaft inertia and a fully coupled drivetrain solver remain future work.
 - The tire curve is a simplified steady-state Pacejka-style approximation, not a calibrated tire dataset.
 - ABS/TCS/ESC use heuristic slip and yaw estimates rather than a full sensor/controller stack.
 - The clutch and torque converter are simplified; no crankshaft, gearbox, or converter fluid dynamics.
 - Differential locking is a speed-based torque-bias heuristic.
 - Anti-roll bars omit linkage geometry and motion ratios.
-- Component damage has no automatic collision-damage detection or visual mesh deformation.
+- Optional collision monitoring applies speed-threshold damage to body and severe-impact engine health; visual mesh deformation and detachable components remain game-side.
 - Aerodynamics omit ground-effect CFD, wind gust simulation, and aero balance maps.
 - Motorcycle, tracked, trailer, and articulated multi-body vehicle dynamics are not included in the wheeled-car core.
 - Runtime behavior, collision edge cases, and tuning still need validation in Godot 4.8.
