@@ -1,3 +1,4 @@
+class_name GVPTRallyAwdPreset
 extends GVPTVehiclePreset
 ## All-wheel-drive gravel/rally setup with softer suspension and increased ride height.
 
