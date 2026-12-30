@@ -13,3 +13,4 @@ extends Resource
 @export var stability_control_enabled: bool = false
 @export_range(0.0, 1.0, 0.01) var esc_strength: float = 0.35
 @export_range(0.0, 1.0, 0.01) var esc_activation_threshold: float = 0.2
+@export_range(0.0, 10.0, 0.01) var esc_yaw_rate_gain: float = 0.15
