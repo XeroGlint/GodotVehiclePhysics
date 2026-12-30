@@ -406,7 +406,7 @@ func _get_surface_grip(collider: Variant) -> Dictionary:
 	return {"surface_id": surface_id, "longitudinal": 1.0, "lateral": 1.0}
 
 func _calculate_tire_force(body_transform: Transform3D, contact_velocity: Vector3, contact_normal: Vector3, suspension_up: Vector3, wheel_config: GVPTWheelConfig, normal_load_estimate: float, wheel_angular_velocity: float, surface_longitudinal_grip: float, surface_lateral_grip: float) -> Dictionary:
-	var result := {"force": Vector3.ZERO, "longitudinal_speed": 0.0, "longitudinal_slip_speed": 0.0, "longitudinal_slip_ratio": 0.0, "lateral_speed": 0.0, "longitudinal_force": 0.0, "lateral_force": 0.0}
+	var result := {"force": Vector3.ZERO, "longitudinal_speed": 0.0, "longitudinal_slip_speed": 0.0, "longitudinal_slip_ratio": 0.0, "wheel_surface_speed": 0.0, "slip_angle_radians": 0.0, "lateral_speed": 0.0, "longitudinal_force": 0.0, "lateral_force": 0.0}
 	if not tire_forces_enabled or normal_load_estimate <= 0.0:
 		return result
 
@@ -437,7 +437,7 @@ func _calculate_tire_force(body_transform: Transform3D, contact_velocity: Vector
 		longitudinal_force = longitudinal_slip_stiffness * surface_longitudinal_grip * longitudinal_slip_ratio
 		lateral_force = -lateral_stiffness * lateral_speed * wheel_config.lateral_grip_multiplier * surface_lateral_grip
 	var normal_alignment: float = maxf(contact_normal.dot(suspension_up), 0.0)
-	var grip_limit: float = normal_load_estimate * normal_alignment * wheel_config.grip_multiplier * minf(surface_longitudinal_grip, surface_lateral_grip)
+	var grip_limit: float = normal_load_estimate * normal_alignment * wheel_config.grip_multiplier * damage_state.tires_health * load_grip_multiplier * minf(surface_longitudinal_grip, surface_lateral_grip)
 	var combined_force := Vector2(longitudinal_force, lateral_force)
 	if combined_force.length() > grip_limit and combined_force.length() > 0.0:
 		combined_force = combined_force.normalized() * grip_limit
@@ -497,6 +497,8 @@ func repair_component(component: GVPTDamageState.Component, amount: float) -> fl
 func _make_airborne_telemetry(wheel_config: GVPTWheelConfig, wheel_index: int) -> Dictionary:
 	return {
 		"wheel_name": wheel_config.name,
+		"axle_group": wheel_config.axle_group,
+		"mount_x": wheel_config.mount_position.x,
 		"grounded": false,
 		"compression": 0.0,
 		"spring_force": 0.0,
