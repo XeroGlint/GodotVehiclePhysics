@@ -567,6 +567,8 @@ func _apply_anti_roll_bars(state: PhysicsDirectBodyState3D, suspension_up: Vecto
 				break
 
 func apply_component_damage(component: GVPTDamageState.Component, amount: float) -> float:
+	if damage_state == null:
+		damage_state = GVPTDamageState.new()
 	var remaining_health: float = damage_state.apply_damage(component, amount)
 	component_damaged.emit(component, remaining_health)
 	return remaining_health
@@ -596,6 +598,8 @@ func _on_collision_body_entered(body: Node) -> void:
 	_collision_damage_cooldown_timer = collision_damage_cooldown
 
 func repair_component(component: GVPTDamageState.Component, amount: float) -> float:
+	if damage_state == null:
+		damage_state = GVPTDamageState.new()
 	var repair_amount: float = maxf(amount, 0.0)
 	match component:
 		GVPTDamageState.Component.ENGINE: damage_state.engine_health = clampf(damage_state.engine_health + repair_amount, 0.0, 1.0)
