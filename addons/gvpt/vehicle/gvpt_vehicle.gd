@@ -17,8 +17,7 @@ signal powertrain_telemetry_updated(telemetry: Dictionary)
 @export_group("Tire forces")
 @export var tire_forces_enabled: bool = true
 @export_range(100.0, 30000.0, 100.0) var lateral_stiffness: float = 9000.0
-@export_range(100.0, 30000.0, 100.0) var braking_stiffness: float = 12000.0
-@export_range(0.0, 80.0, 1.0) var max_brake_force_per_wheel: float = 8000.0
+@export_range(100.0, 30000.0, 100.0) var longitudinal_tire_stiffness: float = 12000.0
 @export_range(0.0, 60.0, 1.0) var max_steering_angle_degrees: float = 32.0
 
 @export_group("Controls")
@@ -110,6 +109,9 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	handbrake_input = clampf(handbrake_input, 0.0, 1.0)
 	clutch_pedal_input = clampf(clutch_pedal_input, 0.0, 1.0)
 
+	# Keep per-wheel state aligned if wheel resources are changed at runtime.
+	if wheel_angular_velocities.size() != wheel_configs.size():
+		wheel_angular_velocities.resize(wheel_configs.size())
 	wheel_telemetry.clear()
 	var body_transform: Transform3D = state.transform
 	var wheel_drive_torque: float = _update_powertrain(state.step, body_transform, state.linear_velocity)
@@ -134,6 +136,10 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		if total_drive_weight > 0.0 and wheel_config.drive_weight > 0.0:
 			wheel_drive_torque = current_wheel_torque_nm * wheel_config.drive_weight / total_drive_weight
 
+		var brake_amount: float = brake_input * wheel_config.brake_weight
+		if not wheel_config.can_steer:
+			brake_amount = maxf(brake_amount, handbrake_input * wheel_config.brake_weight)
+
 		var mount_world: Vector3 = body_transform * wheel_config.mount_position
 		var ray_length: float = wheel_config.suspension_rest_length + wheel_config.suspension_travel + wheel_config.radius
 		var ray_end: Vector3 = mount_world - suspension_up * ray_length
@@ -142,7 +148,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		query.collide_with_bodies = true
 		var hit: Dictionary = space_state.intersect_ray(query)
 		if hit.is_empty():
-			_step_wheel_rotation(wheel_index, state.step, wheel_drive_torque, 0.0, 0.0, wheel_config, 0.0)
+			_step_wheel_rotation(wheel_index, state.step, wheel_drive_torque, 0.0, brake_amount, wheel_config, 0.0)
 			wheel_telemetry.append(_make_airborne_telemetry(wheel_config, wheel_index))
 			continue
 
@@ -168,9 +174,6 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		var tire_force: Vector3 = tire_result["force"]
 		if tire_force.length_squared() > 0.0:
 			state.apply_force(tire_force, contact_offset)
-		var brake_amount: float = brake_input * wheel_config.brake_weight
-		if not wheel_config.can_steer:
-			brake_amount = maxf(brake_amount, handbrake_input * wheel_config.brake_weight)
 		_step_wheel_rotation(wheel_index, state.step, wheel_drive_torque, tire_result["longitudinal_force"], brake_amount, wheel_config, tire_result["longitudinal_speed"])
 
 		wheel_telemetry.append({
@@ -299,7 +302,7 @@ func _calculate_tire_force(body_transform: Transform3D, contact_velocity: Vector
 	var longitudinal_slip_speed: float = wheel_surface_speed - longitudinal_speed
 
 	# Slip speed drives longitudinal tire force; wheel rotation changes under the reaction torque.
-	var longitudinal_force: float = braking_stiffness * longitudinal_slip_speed
+	var longitudinal_force: float = longitudinal_tire_stiffness * longitudinal_slip_speed
 	var lateral_force: float = -lateral_stiffness * lateral_speed * wheel_config.lateral_grip_multiplier
 	var normal_alignment: float = maxf(contact_normal.dot(suspension_up), 0.0)
 	var grip_limit: float = normal_load_estimate * normal_alignment * wheel_config.grip_multiplier
