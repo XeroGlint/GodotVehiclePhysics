@@ -14,6 +14,7 @@ func _run_tests() -> void:
 	_test_component_damage_and_repair()
 	_test_torque_vectoring_bias()
 	_test_vehicle_presets()
+	_test_damage_visual_deformation()
 	if failures == 0:
 		print("GVPT headless validation: all checks passed.")
 	else:
@@ -173,4 +174,22 @@ func _test_vehicle_presets() -> void:
 	rally.apply_to(vehicle)
 	_check(vehicle.wheel_configs[0].drive_weight > 0.0 and vehicle.wheel_configs[2].drive_weight > 0.0, "rally preset configures all-wheel drive")
 	_check(vehicle.front_differential != null and vehicle.rear_differential != null, "rally preset configures front and rear differentials")
+	vehicle.free()
+
+func _test_damage_visual_deformation() -> void:
+	var vehicle := GVPTVehicle.new()
+	vehicle.damage_state = GVPTDamageState.new()
+	var visual := Node3D.new()
+	visual.name = "DamageTarget"
+	vehicle.add_child(visual)
+	var controller := GVPTDamageVisualController.new()
+	var binding := GVPTDamageVisualBinding.new()
+	binding.component = GVPTDamageState.Component.BODY
+	binding.target_path = NodePath("DamageTarget")
+	binding.deformation_scale = Vector3(0.5, 0.0, 0.0)
+	controller.bindings = [binding]
+	vehicle.add_child(controller)
+	controller.attach(vehicle)
+	controller._apply_binding_visual(binding, 0.5)
+	_check(is_equal_approx(visual.scale.x, 0.75), "body damage applies proportional visual deformation")
 	vehicle.free()
