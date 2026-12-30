@@ -129,6 +129,7 @@ func _setup_surface_profiles() -> void:
 	vehicle.rear_differential.locking_strength = 0.35
 	vehicle.torque_vectoring_config.enabled = true
 	vehicle.torque_vectoring_config.strength = 0.2
+	vehicle.transmission_config.torque_converter_enabled = true
 	vehicle.engine_config.turbo_enabled = true
 	vehicle.engine_config.turbo_max_torque_bonus = 0.35
 	vehicle.collision_damage_enabled = true
