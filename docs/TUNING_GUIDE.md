@@ -112,7 +112,7 @@ Each wheel's `drive_weight` determines its share of the total drive torque. Use:
 - Front-wheel drive: positive drive weights only on front wheels.
 - All-wheel drive: positive drive weights on both axles.
 
-Set `drive_group` to `front` or `rear` so the correct axle differential resource is used. Open mode is the neutral baseline. Limited-slip-style and locked-approximation modes bias torque toward slower-spinning wheels using a heuristic; they are not physically constrained clutch-pack differentials.
+Set `drive_group` to `front` or `rear` so the correct axle differential resource is used. Open mode is the neutral baseline. Limited-slip-style and locked-approximation modes bias torque toward slower-spinning wheels using a heuristic. `maximum_torque_bias_ratio` caps the bias factor and `preload_torque_nm` adds bias when wheel speeds differ. These are not physically constrained clutch-pack differentials; unequal drive weights also affect the final axle torque ratio.
 
 ## 11. Surface profiles
 
