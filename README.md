@@ -27,6 +27,7 @@ A modular, open-source vehicle physics addon for **Godot 4.8**. GVPT is being de
 - Clutch torque capacity and optional automatic torque-converter multiplication approximation.
 - Surface grip profiles selected through collider metadata (`gvpt_surface_id`), with separate longitudinal and lateral grip multipliers.
 - CSV telemetry recording to `user://gvpt_telemetry.csv`.
+- Reusable vehicle presets for compact FWD, sports RWD, and rally AWD setups.
 - Runtime input clamping and configuration warnings for common setup errors.
 - Powertrain telemetry continues updating when suspension simulation is disabled.
 
@@ -49,7 +50,7 @@ The demo includes a live telemetry overlay (speed, engine RPM, engine temperatur
 - **C:** clutch pedal
 - **1–5:** apply sample component damage; **H:** repair all components
 
-The demo is configured as rear-wheel drive: front wheels steer and rear wheels receive engine torque. Set drive_weight on wheel resources to configure front-, rear-, or all-wheel-drive torque distribution. Set each driven wheel's drive_group to `front` or `rear`, then assign the corresponding differential resource to the vehicle. Differential locking is currently a simplified speed-based torque-bias approximation. Default gear indices are **0 = reverse, 1 = neutral, 2 = first**, then higher forward gears.
+The demo loads the reusable Sports RWD preset: front wheels steer and rear wheels receive engine torque. Other starter presets are in `examples/presets/`. Set drive_weight on wheel resources to configure front-, rear-, or all-wheel-drive torque distribution. Set each driven wheel's drive_group to `front` or `rear`, then assign the corresponding differential resource to the vehicle. Differential locking is currently a simplified speed-based torque-bias approximation. Default gear indices are **0 = reverse, 1 = neutral, 2 = first**, then higher forward gears.
 
 ## Surface grip setup
 
