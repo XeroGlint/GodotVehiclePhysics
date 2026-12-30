@@ -31,3 +31,6 @@ jobs:
 
       - name: Run GVPT headless checks
         run: godot --headless --path . --script res://tests/headless_validation.gd
+
+      - name: Run demo runtime smoke test
+        run: godot --headless --path . --script res://tests/demo_smoke_test.gd
