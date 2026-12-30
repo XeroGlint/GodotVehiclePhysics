@@ -43,19 +43,22 @@ Wheel configs can be assigned to an axle group and given toe/camber angles. Axle
 ## Driver assistance systems
 
 The optional stability resource provides:
-- ABS: reduces brake torque when estimated braking slip exceeds its target.
-- TCS: reduces drive torque when positive longitudinal slip exceeds its target.
+- ABS: reduces brake torque when estimated braking slip exceeds its target, with a low-speed guard.
+- TCS: reduces drive torque when signed drive slip exceeds its target, including reverse.
 - ESC: applies a yaw-rate-based steering correction after a configurable activation threshold.
+- Torque vectoring: biases axle torque toward the outside wheel during steering input, within a configurable maximum bias ratio.
+
+These are game-oriented approximations. They do not reproduce OEM wheel-speed sensing, hydraulic control loops, yaw-moment allocation, or certified stability algorithms.
 
 These systems are intentionally simplified game controls. They are not wheel-speed sensor models, hydraulic brake controllers, or vehicle-dynamics safety systems.
 
 ## Aerodynamics and modular force resources
 
-Vehicle modules derive from `GVPTVehicleModule` and receive the vehicle and direct physics state each physics tick. The included aerodynamics module applies quadratic drag and speed-squared downforce using configurable air density, drag/downforce coefficients, and reference areas. Custom modules can implement additional forces without modifying the core vehicle script.
+Vehicle modules derive from `GVPTVehicleModule` and receive the vehicle and direct physics state each physics tick. The included aerodynamics module applies quadratic drag and speed-squared downforce using configurable air density, drag/downforce coefficients, and reference areas. Custom modules can implement additional forces without modifying the core vehicle script. The included motorcycle lean module is a preliminary roll spring-damper assist for a two-wheel setup; it is not a complete motorcycle tire, countersteering, or balance simulation.
 
 ## Component damage
 
-The damage-state resource tracks engine, transmission, suspension, steering, brakes, tires, and body health. Engine torque, suspension force, steering input, brake torque, and tire grip are scaled by the corresponding health values. Games can call `apply_component_damage` and `repair_component`; visual deformation, detachment, and collision damage detection remain game-side responsibilities.
+The damage-state resource tracks engine, transmission, suspension, steering, brakes, tires, and body health. Engine torque, suspension force, steering input, brake torque, and tire grip are scaled by the corresponding health values. Games can call `apply_component_damage` and `repair_component`. Optional collision monitoring can apply body damage above a configured impact-speed threshold and emit `component_damaged`; visual deformation and component detachment remain game-side responsibilities.
 
 ## Surface grip profiles
 
