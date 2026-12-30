@@ -56,7 +56,8 @@ GVPT is developed in small, testable milestones. A feature is not complete until
 - [x] CSV telemetry recorder
 - [x] Runtime suspension/contact/force debug visualization
 - [x] Optional collision-speed-based component damage events
-- [ ] Visual deformation and detachable parts
+- [x] Transform-based damage deformation and configurable visual node detachment
+- [ ] Mesh-vertex deformation and physical debris simulation
 - [ ] Physically constrained differentials and full gearbox inertia
 - [x] Preliminary motorcycle lean-assist module
 - [ ] Complete motorcycle dynamics, tracked vehicles, trailers, and articulated vehicle modules
