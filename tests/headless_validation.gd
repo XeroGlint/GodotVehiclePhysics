@@ -10,6 +10,8 @@ func _run_tests() -> void:
 	_test_low_speed_stability_and_grip_cap()
 	_test_surface_profile_lookup()
 	_test_differential_torque_bias()
+	_test_pacejka_and_load_sensitivity()
+	_test_component_damage_and_repair()
 	if failures == 0:
 		print("GVPT headless validation: all checks passed.")
 	else:
@@ -34,6 +36,9 @@ func _make_wheel() -> GVPTWheelConfig:
 
 func _test_normalized_slip_ratio() -> void:
 	var vehicle := GVPTVehicle.new()
+	vehicle.tire_config = GVPTTireConfig.new()
+	vehicle.tire_config.model = GVPTTireConfig.Model.LINEAR
+	vehicle.damage_state = GVPTDamageState.new()
 	vehicle.lateral_stiffness = 9000.0
 	vehicle.longitudinal_slip_stiffness = 18000.0
 	vehicle.minimum_slip_speed_reference = 2.0
@@ -54,6 +59,9 @@ func _test_normalized_slip_ratio() -> void:
 
 func _test_low_speed_stability_and_grip_cap() -> void:
 	var vehicle := GVPTVehicle.new()
+	vehicle.tire_config = GVPTTireConfig.new()
+	vehicle.tire_config.model = GVPTTireConfig.Model.LINEAR
+	vehicle.damage_state = GVPTDamageState.new()
 	vehicle.longitudinal_slip_stiffness = 18000.0
 	vehicle.minimum_slip_speed_reference = 2.0
 	var result: Dictionary = vehicle._calculate_tire_force(
@@ -108,3 +116,23 @@ func _test_differential_torque_bias() -> void:
 	_check(limited_slip_torques[1] > limited_slip_torques[0], "limited-slip approximation biases torque toward slower wheel")
 	_check(is_equal_approx(limited_slip_torques[0] + limited_slip_torques[1], 100.0), "differential bias conserves total axle torque")
 	vehicle.free()
+
+func _test_pacejka_and_load_sensitivity() -> void:
+	var tire := GVPTTireConfig.new()
+	tire.model = GVPTTireConfig.Model.PACEJKA_APPROXIMATION
+	var moderate_slip: float = absf(tire.evaluate_longitudinal(0.1))
+	var high_slip: float = absf(tire.evaluate_longitudinal(0.5))
+	_check(moderate_slip > 0.0 and high_slip > 0.0, "Pacejka approximation produces longitudinal force")
+	_check(tire.get_load_grip_multiplier(8000.0) < tire.get_load_grip_multiplier(4000.0), "load sensitivity reduces grip at higher vertical load")
+	_check(tire.evaluate_lateral(0.1) < 0.0, "lateral tire response opposes positive slip angle")
+	tire.free()
+
+func _test_component_damage_and_repair() -> void:
+	var damage := GVPTDamageState.new()
+	var health_after_damage: float = damage.apply_damage(GVPTDamageState.Component.ENGINE, 0.3)
+	_check(is_equal_approx(health_after_damage, 0.7), "component damage reduces engine health")
+	var health_after_repair: float = damage.apply_damage(GVPTDamageState.Component.ENGINE, -0.2)
+	_check(is_equal_approx(health_after_repair, 0.7), "negative damage cannot repair a component")
+	damage.engine_health = clampf(damage.engine_health + 0.2, 0.0, 1.0)
+	_check(is_equal_approx(damage.get_component_health(GVPTDamageState.Component.ENGINE), 0.9), "component health can be restored")
+	damage.free()
