@@ -14,7 +14,7 @@ GVPT is developed in small, testable milestones. A feature is not complete until
 - [x] Four-wheel test vehicle scene
 - [x] Per-wheel suspension telemetry
 - [ ] Validate runtime stability in Godot 4.8
-- [ ] Add in-scene force/contact debug visualization
+- [x] Add runtime force/contact debug visualization
 
 ## 2. Tire and chassis behavior
 - [x] Initial longitudinal braking and lateral tire forces
@@ -54,6 +54,7 @@ GVPT is developed in small, testable milestones. A feature is not complete until
 - [x] Clutch torque capacity and automatic torque-converter approximation
 - [x] Live demo telemetry overlay
 - [x] CSV telemetry recorder
+- [x] Runtime suspension/contact/force debug visualization
 - [ ] Collision-driven damage and visual deformation
 - [ ] Physically constrained differentials and full gearbox inertia
 - [ ] Motorcycle, tracked, trailer, and articulated vehicle modules
