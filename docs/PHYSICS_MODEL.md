@@ -58,7 +58,7 @@ Vehicle modules derive from `GVPTVehicleModule` and receive the vehicle and dire
 
 ## Component damage
 
-The damage-state resource tracks engine, transmission, suspension, steering, brakes, tires, and body health. Engine torque, suspension force, steering input, brake torque, and tire grip are scaled by the corresponding health values. Games can call `apply_component_damage` and `repair_component`. Optional collision monitoring can apply body damage above a configured impact-speed threshold and emit `component_damaged`; visual deformation and component detachment remain game-side responsibilities.
+The damage-state resource tracks engine, transmission, suspension, steering, brakes, tires, and body health. Engine torque, suspension force, steering input, brake torque, and tire grip are scaled by the corresponding health values. Games can call `apply_component_damage` and `repair_component`. Optional collision monitoring can apply body damage above a configured relative-impact-speed threshold and emit `component_damaged`. `GVPTDamageVisualController` can apply transform-based visual deformation and detach configured nodes; it does not deform mesh vertices or automatically create debris physics.
 
 ## Surface grip profiles
 
