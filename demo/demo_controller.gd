@@ -34,6 +34,25 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			vehicle.select_reverse()
 		KEY_N:
 			vehicle.select_neutral()
+		KEY_F1:
+			vehicle.stability_config.abs_enabled = not vehicle.stability_config.abs_enabled
+		KEY_F2:
+			vehicle.stability_config.traction_control_enabled = not vehicle.stability_config.traction_control_enabled
+		KEY_F3:
+			vehicle.stability_config.stability_control_enabled = not vehicle.stability_config.stability_control_enabled
+		KEY_1:
+			vehicle.apply_component_damage(GVPTDamageState.Component.ENGINE, 0.25)
+		KEY_2:
+			vehicle.apply_component_damage(GVPTDamageState.Component.SUSPENSION, 0.25)
+		KEY_3:
+			vehicle.apply_component_damage(GVPTDamageState.Component.STEERING, 0.25)
+		KEY_4:
+			vehicle.apply_component_damage(GVPTDamageState.Component.BRAKES, 0.25)
+		KEY_5:
+			vehicle.apply_component_damage(GVPTDamageState.Component.TIRES, 0.25)
+		KEY_H:
+			for component: int in range(GVPTDamageState.Component.size()):
+				vehicle.repair_component(component, 1.0)
 
 func _create_test_wheels() -> void:
 	var positions: Array[Vector3] = [
@@ -54,6 +73,7 @@ func _create_test_wheels() -> void:
 		wheel.rebound_damping = 4500.0
 		wheel.can_steer = index < 2
 		wheel.drive_group = &"front" if index < 2 else &"rear"
+		wheel.axle_group = &"front" if index < 2 else &"rear"
 		wheel.drive_weight = 1.0 if index >= 2 else 0.0
 		vehicle.wheel_configs.append(wheel)
 
@@ -77,6 +97,19 @@ func _setup_surface_profiles() -> void:
 	vehicle.rear_differential = GVPTDifferentialConfig.new()
 	vehicle.rear_differential.mode = GVPTDifferentialConfig.DifferentialMode.LIMITED_SLIP
 	vehicle.rear_differential.locking_strength = 0.35
+	vehicle.front_axle.anti_roll_stiffness = 4500.0
+	vehicle.rear_axle.anti_roll_stiffness = 3500.0
+	vehicle.stability_config.abs_enabled = true
+	vehicle.stability_config.traction_control_enabled = true
+	vehicle.stability_config.stability_control_enabled = true
+	var aero := GVPTAerodynamicsModule.new()
+	var aero_settings := GVPTAerodynamicsConfig.new()
+	aero_settings.enabled = true
+	aero_settings.drag_coefficient = 0.32
+	aero_settings.frontal_area_square_metres = 2.2
+	aero_settings.downforce_coefficient = 0.18
+	aero.settings = aero_settings
+	vehicle.vehicle_modules.append(aero)
 	$Ground.set_meta(&"gvpt_surface_id", &"asphalt")
 
 func _create_surface_test_patches() -> void:
@@ -139,5 +172,10 @@ func _on_powertrain_telemetry_updated(powertrain: Dictionary) -> void:
 		var surface_id: String = str(wheel_data.get("surface_id", "—"))
 		lines.append("%s: %s | slip %+.2f | %s" % [wheel_name, contact_text, slip_ratio, surface_id])
 	lines.append("")
-	lines.append("W/S throttle/brake | A/D steer | Space handbrake | E/Q shift | R reverse | N neutral")
+	lines.append("F1 ABS: %s | F2 TCS: %s | F3 ESC: %s" % [
+		"ON" if vehicle.stability_config.abs_enabled else "OFF",
+		"ON" if vehicle.stability_config.traction_control_enabled else "OFF",
+		"ON" if vehicle.stability_config.stability_control_enabled else "OFF"
+	])
+	lines.append("1-5 damage components | H repair | W/S throttle/brake | A/D steer | Space handbrake | E/Q shift | R reverse | N neutral")
 	telemetry_label.text = "\n".join(lines)
