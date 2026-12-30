@@ -36,6 +36,10 @@ Output torque is distributed according to each wheel's drive_weight. Each wheel 
 
 This is not a complete clutch or gearbox simulation. It does not model clutch torque capacity, gearbox inertia, torque-converter behavior, a physically constrained differential, torque vectoring, or normalized wheel slip ratio.
 
+## Surface grip profiles
+
+A contacted collider can opt into a `GVPTSurfaceProfile` by defining metadata key `gvpt_surface_id` with a value matching a profile in the vehicle's `surface_profiles` array. Profiles independently scale longitudinal slip-force response and lateral force response; the lower multiplier also scales the combined friction-circle limit. Wheel-level grip multipliers remain active. A collider without a matching profile uses neutral multipliers of 1.0. This is a material-tag lookup, not a dynamic tire/material simulation.
+
 ## Runtime safeguards
 
 Control values are clamped during physics integration because scripts can assign exported properties outside their Inspector ranges. On startup, the vehicle reports common configuration problems such as missing wheel resources, invalid wheel radii, an incomplete gear list, an unexpected reverse/neutral ratio convention, or an engine redline that is not above idle. These warnings do not replace proper configuration or runtime testing.
