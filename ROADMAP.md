@@ -34,11 +34,12 @@ GVPT is developed in small, testable milestones. A feature is not complete until
 - [x] Slip-speed-based longitudinal tire force and wheel reaction torque
 - [x] Per-wheel brake torque and airborne wheel spin
 - [ ] Validate wheel rotational dynamics and tune tire stiffness
-- [ ] Proper clutch torque capacity and differential models
+- [x] Initial open/limited-slip-style/locked-approximation differential torque distribution
+- [ ] Proper clutch torque capacity and physically constrained differential models
 - [ ] Runtime validation and powertrain tuning
 
 ## 4. Advanced systems
-- [ ] Differential models
+- [x] Initial axle differential torque-bias approximation
 - [ ] Drifting and stability assists
 - [ ] Damage hooks
 - [ ] Debug overlays and telemetry export
