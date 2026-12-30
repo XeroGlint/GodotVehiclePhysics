@@ -22,6 +22,10 @@ A modular, open-source vehicle physics addon for **Godot 4.8**. GVPT is being de
 - Runtime input clamping and configuration warnings for common setup errors.
 - Powertrain telemetry continues updating when suspension simulation is disabled.
 
+## Demo features
+
+The demo includes a live telemetry overlay (speed, engine RPM, gear, per-wheel contact state, slip ratio, and surface ID). Drive forward to cross the asphalt, gravel, and ice test patches and compare the reported grip behavior.
+
 ## Demo controls
 
 - **W / S:** throttle / service brake
@@ -34,7 +38,7 @@ The demo is configured as rear-wheel drive: front wheels steer and rear wheels r
 
 ## Surface grip setup
 
-Create `GVPTSurfaceProfile` resources and add them to the vehicle's `surface_profiles` array. Set the contacted collider's metadata key `gvpt_surface_id` to the profile's `surface_id` value (for example, `asphalt`, `gravel`, or `ice`). Colliders without matching metadata or a matching profile use the neutral multiplier of 1.0. The wheel resource's own grip multipliers are still applied. The demo tags its floor as `asphalt` and registers example `asphalt`, `gravel`, and `ice` profiles; tag additional colliders with `gravel` or `ice` to use those examples.
+Create `GVPTSurfaceProfile` resources and add them to the vehicle's `surface_profiles` array. Set the contacted collider's metadata key `gvpt_surface_id` to the profile's `surface_id` value (for example, `asphalt`, `gravel`, or `ice`). Colliders without matching metadata or a matching profile use the neutral multiplier of 1.0. The wheel resource's own grip multipliers are still applied. The demo tags its base floor as `asphalt`, registers example `asphalt`, `gravel`, and `ice` profiles, and creates marked gravel/ice/asphalt test patches.
 
 ## Model limitations
 
@@ -47,7 +51,7 @@ This is a simplified first powertrain and tire approximation, not a complete pro
 
 ## Installation
 
-See [docs/INSTALLATION.md](docs/INSTALLATION.md) for step-by-step instructions to open the demo or install the addon into an existing Godot project.
+See [docs/INSTALLATION.md](docs/INSTALLATION.md) for setup, [docs/TUNING_GUIDE.md](docs/TUNING_GUIDE.md) for vehicle tuning, and [docs/PHYSICS_MODEL.md](docs/PHYSICS_MODEL.md) for the implemented approximations. Asset Library submission preparation is tracked in [docs/ASSET_LIBRARY_SUBMISSION.md](docs/ASSET_LIBRARY_SUBMISSION.md).
 
 ## Development principles
 
