@@ -23,6 +23,7 @@ enum Model {
 @export_range(100.0, 10000.0, 100.0) var reference_load_newtons: float = 4000.0
 ## Effective relaxation length in metres. Zero disables force smoothing.
 @export_range(0.0, 5.0, 0.05) var relaxation_length: float = 0.35
+@export_range(0.0, 2.0, 0.01) var camber_thrust_coefficient: float = 0.08
 
 func evaluate_longitudinal(slip_ratio: float) -> float:
 	if model == Model.LINEAR:
