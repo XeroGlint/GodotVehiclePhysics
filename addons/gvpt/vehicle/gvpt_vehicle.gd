@@ -86,13 +86,10 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		)
 		var spring_force: float = wheel_config.spring_rate * compression
 
-		# The velocity API takes a body-local offset from the center of mass.
-		var contact_offset_local: Vector3 = (
-			body_transform.basis.inverse()
-			* (contact_position - body_transform.origin)
-		)
+		# Godot's direct-state API expects a world-space offset from body origin.
+		var contact_offset: Vector3 = contact_position - body_transform.origin
 		var contact_velocity: Vector3 = state.get_velocity_at_local_position(
-			contact_offset_local
+			contact_offset
 		)
 
 		# Moving down along the suspension axis compresses the spring.
@@ -108,7 +105,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		var total_suspension_force: float = maxf(spring_force + damper_force, 0.0)
 		state.apply_force(
 			suspension_up * total_suspension_force,
-			contact_offset_local
+			contact_offset
 		)
 
 		wheel_telemetry.append({
