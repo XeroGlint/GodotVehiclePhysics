@@ -1,15 +1,18 @@
 extends Node3D
 ## W/S = throttle/brake, A/D = steering, Space = handbrake.
 ## E/Q = shift up/down, R = reverse, N = neutral.
-@onready var vehicle: GVPTVehicle = $Vehicle
+var vehicle: GVPTVehicle
 @onready var camera: Camera3D = $Camera3D
 
 var telemetry_label: Label
 var telemetry_recorder: GVPTTelemetryRecorder
 var debug_visualizer: GVPTDebugVisualizer
 
-func _ready() -> void:
+func _enter_tree() -> void:
+	vehicle = get_node("Vehicle")
 	_create_test_wheels()
+
+func _ready() -> void:
 	_setup_surface_profiles()
 	_create_surface_test_patches()
 	_create_telemetry_overlay()
