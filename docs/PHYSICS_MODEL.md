@@ -32,9 +32,9 @@ The transmission resource supplies gear ratios, final drive, drivetrain efficien
 
 Engine RPM is estimated from vehicle forward speed, average driven-wheel radius, selected gear ratio, and final drive. With the clutch disengaged or transmission in neutral, RPM moves toward a throttle-dependent free-rev target. When coupled, RPM moves toward estimated drivetrain speed. A gear change briefly interrupts torque for the configured shift duration.
 
-Output torque is distributed according to each wheel's drive_weight. Each wheel has its own angular velocity and rotational inertia. Drive torque accelerates the wheel; tire longitudinal force creates an opposing reaction torque; brake input applies a configurable brake torque. When airborne, a driven wheel can spin up without applying tire force to the chassis. Longitudinal tire force is estimated from wheel-surface-speed slip and then combined with lateral force under the simplified friction-circle limit. Nonzero drive weights on front wheels configure FWD, rear wheels configure RWD, and both axles configure an AWD-style distribution.
+Output torque is distributed according to each wheel's drive_weight. Each wheel has its own angular velocity and rotational inertia. Drive torque accelerates the wheel; tire longitudinal force creates an opposing reaction torque; brake input applies a configurable brake torque. When airborne, a driven wheel can spin up without applying tire force to the chassis. Longitudinal tire force is estimated from wheel-surface-speed slip and then combined with lateral force under the simplified friction-circle limit. Nonzero drive weights on front wheels configure FWD, rear wheels configure RWD, and both axles configure an AWD-style distribution. Each driven wheel also has a drive_group (`front` or `rear`). The vehicle can assign a separate differential resource to each axle. Open mode distributes axle torque according to wheel drive weights. Limited-slip-style mode biases more torque toward the slower-spinning wheel; locked-approximation mode applies a stronger version of the same bias. This is a simplified speed-based heuristic, not a clutch-pack differential with a torque-bias ratio or thermal model.
 
-This is not a complete clutch or gearbox simulation. It does not model clutch torque capacity, gearbox inertia, wheel angular inertia, differential behavior, torque vectoring, or wheel-speed-based slip.
+This is not a complete clutch or gearbox simulation. It does not model clutch torque capacity, gearbox inertia, torque-converter behavior, a physically constrained differential, torque vectoring, or normalized wheel slip ratio.
 
 ## Runtime safeguards
 
@@ -51,7 +51,9 @@ wheel_telemetry stores per-wheel contact and force measurements. powertrain_tele
 - One ray per wheel; no multi-ray contact patch.
 - Engine RPM is still estimated from chassis speed rather than individual driven-wheel angular velocity.
 - The longitudinal tire model uses slip speed, not normalized slip ratio or Pacejka.
-- No true clutch capacity, differential, steering geometry, surface grip selection, or load sensitivity.
+- No true clutch capacity or physically constrained differential model.
+- Differential locking is an initial speed-based torque-bias heuristic.
+- No steering geometry, surface grip selection, or load sensitivity.
 - The first-pass tire model is not Pacejka and is not production-grade.
 - Runtime behavior, collision edge cases, and tuning still need validation in Godot 4.8.
 
