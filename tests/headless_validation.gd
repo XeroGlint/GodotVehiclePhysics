@@ -13,6 +13,7 @@ func _run_tests() -> void:
 	_test_pacejka_and_load_sensitivity()
 	_test_component_damage_and_repair()
 	_test_torque_vectoring_bias()
+	_test_vehicle_presets()
 	if failures == 0:
 		print("GVPT headless validation: all checks passed.")
 	else:
@@ -156,4 +157,20 @@ func _test_torque_vectoring_bias() -> void:
 	var torques: Array[float] = vehicle._calculate_drive_torque_distribution(100.0)
 	_check(torques[0] > torques[1], "right-hand cornering biases torque toward the outside left wheel")
 	_check(is_equal_approx(torques[0] + torques[1], 100.0), "torque vectoring preserves total axle torque")
+	vehicle.free()
+
+func _test_vehicle_presets() -> void:
+	var vehicle := GVPTVehicle.new()
+	var compact := GVPTCompactFwdPreset.new()
+	compact.apply_to(vehicle)
+	_check(vehicle.wheel_configs.size() == 4, "compact preset builds a four-wheel layout")
+	_check(vehicle.wheel_configs[0].drive_weight > 0.0 and vehicle.wheel_configs[2].drive_weight == 0.0, "compact preset configures front-wheel drive")
+	var sports := GVPTSportsRwdPreset.new()
+	sports.apply_to(vehicle)
+	_check(vehicle.wheel_configs[0].drive_weight == 0.0 and vehicle.wheel_configs[2].drive_weight > 0.0, "sports preset configures rear-wheel drive")
+	_check(vehicle.vehicle_modules.size() == 1, "sports preset attaches its aerodynamic module")
+	var rally := GVPTRallyAwdPreset.new()
+	rally.apply_to(vehicle)
+	_check(vehicle.wheel_configs[0].drive_weight > 0.0 and vehicle.wheel_configs[2].drive_weight > 0.0, "rally preset configures all-wheel drive")
+	_check(vehicle.front_differential != null and vehicle.rear_differential != null, "rally preset configures front and rear differentials")
 	vehicle.free()
