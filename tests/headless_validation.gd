@@ -12,6 +12,7 @@ func _run_tests() -> void:
 	_test_differential_torque_bias()
 	_test_pacejka_and_load_sensitivity()
 	_test_component_damage_and_repair()
+	_test_torque_vectoring_bias()
 	if failures == 0:
 		print("GVPT headless validation: all checks passed.")
 	else:
@@ -136,3 +137,25 @@ func _test_component_damage_and_repair() -> void:
 	damage.engine_health = clampf(damage.engine_health + 0.2, 0.0, 1.0)
 	_check(is_equal_approx(damage.get_component_health(GVPTDamageState.Component.ENGINE), 0.9), "component health can be restored")
 	damage.free()
+
+func _test_torque_vectoring_bias() -> void:
+	var vehicle := GVPTVehicle.new()
+	var left_wheel := _make_wheel()
+	var right_wheel := _make_wheel()
+	left_wheel.mount_position.x = -0.8
+	right_wheel.mount_position.x = 0.8
+	left_wheel.drive_weight = 1.0
+	right_wheel.drive_weight = 1.0
+	left_wheel.drive_group = &"rear"
+	right_wheel.drive_group = &"rear"
+	vehicle.wheel_configs = [left_wheel, right_wheel]
+	vehicle.wheel_angular_velocities = [0.0, 0.0]
+	vehicle.steering_input = 1.0
+	vehicle.torque_vectoring_config = GVPTTorqueVectoringConfig.new()
+	vehicle.torque_vectoring_config.enabled = true
+	vehicle.torque_vectoring_config.strength = 1.0
+	vehicle.torque_vectoring_config.maximum_bias_ratio = 1.5
+	var torques: Array[float] = vehicle._calculate_drive_torque_distribution(100.0)
+	_check(torques[0] > torques[1], "right-hand cornering biases torque toward the outside left wheel")
+	_check(is_equal_approx(torques[0] + torques[1], 100.0), "torque vectoring preserves total axle torque")
+	vehicle.free()
