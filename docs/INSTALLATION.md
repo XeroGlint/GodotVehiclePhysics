@@ -27,6 +27,10 @@ Demo controls:
 - C: clutch pedal
 - 1-5: apply sample damage; H: repair all components
 
+## Vehicle presets
+
+The repository includes starter presets under `examples/presets/`: `GVPTCompactFwdPreset`, `GVPTSportsRwdPreset`, and `GVPTRallyAwdPreset`. To use them in another project, copy the `examples/presets` folder too. Create the desired preset and call `preset.apply_to(vehicle)` before the vehicle enters the scene tree. The preset duplicates its wheel and subsystem resources to avoid sharing mutable tuning data between vehicles.
+
 ## Option B: Add GVPT to an existing Godot project
 
 1. Download and extract the repository ZIP, or clone the repository.
@@ -52,6 +56,8 @@ Demo controls:
    - `res://addons/gvpt/vehicle/gvpt_torque_vectoring_config.gd`
    - `res://addons/gvpt/vehicle/gvpt_motorcycle_lean_module.gd`
    - `res://addons/gvpt/vehicle/gvpt_motorcycle_lean_config.gd`
+   - `res://addons/gvpt/vehicle/gvpt_vehicle_preset.gd`
+   - `res://addons/gvpt/vehicle/gvpt_aerodynamics_config.gd`
 5. Return to Godot and allow the filesystem scan/import to finish.
 6. Open **Project > Project Settings > Plugins** and enable **Godot Vehicle Physics Toolkit**.
 7. Attach `gvpt_vehicle.gd` to a `RigidBody3D` chassis, then assign wheel configuration resources and engine/transmission resources in the Inspector.
