@@ -14,9 +14,9 @@ extends Resource
 @export_range(20.0, 150.0, 1.0) var ambient_temperature_c: float = 25.0
 @export_range(60.0, 180.0, 1.0) var overheat_start_c: float = 110.0
 @export_range(80.0, 250.0, 1.0) var overheat_cutoff_c: float = 140.0
-@export_range(0.0, 5.0, 0.01) var heat_rate_c_per_second: float = 0.8
-@export_range(0.0, 2.0, 0.01) var cooling_rate_per_second: float = 0.08
-@export_range(0.0, 0.2, 0.001) var speed_cooling_factor: float = 0.02
+@export_range(0.0, 30.0, 0.1) var heat_rate_c_per_second: float = 1.2
+@export_range(0.0, 0.2, 0.001) var cooling_rate_per_second: float = 0.01
+@export_range(0.0, 0.02, 0.0001) var speed_cooling_factor: float = 0.002
 
 @export_group("Forced induction")
 @export var turbo_enabled: bool = false
