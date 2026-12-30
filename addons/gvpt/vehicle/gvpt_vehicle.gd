@@ -326,14 +326,22 @@ func _calculate_drive_torque_distribution(total_torque: float) -> Array[float]:
 				var outside_wheel_factor: float = -signf(steering_input) * signf(wheel_configs[index].mount_position.x)
 				if outside_wheel_factor > 0.0:
 					factor *= 1.0 + torque_vectoring_config.strength * absf(steering_input) * (torque_vectoring_config.maximum_bias_ratio - 1.0)
+			var normalized_speed_difference: float = 0.0
+			if maximum_speed > 0.1:
+				normalized_speed_difference = (maximum_speed - absf(wheel_angular_velocities[index])) / maximum_speed
+			var factor_cap: float = 10.0
 			if differential != null and differential.mode != GVPTDifferentialConfig.DifferentialMode.OPEN:
-				var normalized_speed_difference: float = 0.0
-				if maximum_speed > 0.1:
-					normalized_speed_difference = (maximum_speed - absf(wheel_angular_velocities[index])) / maximum_speed
 				var strength: float = clampf(differential.locking_strength, 0.0, 1.0)
 				if differential.mode == GVPTDifferentialConfig.DifferentialMode.LOCKED_APPROXIMATION:
 					strength = maxf(strength, 0.9)
 				factor += strength * normalized_speed_difference
+				if normalized_speed_difference > 0.001:
+					var base_wheel_torque: float = absf(group_torque) * wheel_configs[index].drive_weight / maxf(group_weight, 0.001)
+					factor += maxf(differential.preload_torque_nm, 0.0) * strength / maxf(base_wheel_torque, 1.0)
+				factor_cap = clampf(differential.maximum_torque_bias_ratio, 1.0, 10.0)
+			if torque_vectoring_config != null and torque_vectoring_config.enabled and indices.size() > 1:
+				factor_cap = minf(factor_cap, clampf(torque_vectoring_config.maximum_bias_ratio, 1.0, 3.0))
+			factor = minf(factor, factor_cap)
 			factors.append(factor)
 			factor_total += wheel_configs[index].drive_weight * factor
 		if factor_total <= 0.0:
