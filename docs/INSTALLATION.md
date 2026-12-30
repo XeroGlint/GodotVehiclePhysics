@@ -33,11 +33,14 @@ Demo controls:
    - `res://addons/gvpt/vehicle/gvpt_engine_config.gd`
    - `res://addons/gvpt/vehicle/gvpt_transmission_config.gd`
    - `res://addons/gvpt/vehicle/gvpt_differential_config.gd`
+   - `res://addons/gvpt/vehicle/gvpt_surface_profile.gd`
 5. Return to Godot and allow the filesystem scan/import to finish.
 6. Open **Project > Project Settings > Plugins** and enable **Godot Vehicle Physics Toolkit**.
 7. Attach `gvpt_vehicle.gd` to a `RigidBody3D` chassis, then assign wheel configuration resources and engine/transmission resources in the Inspector.
 
 The current editor plugin is intentionally minimal; it is an addon entry point and does not yet add a custom dock or inspector. The vehicle script and its resource scripts provide the actual runtime functionality.
+
+For detailed parameter explanations and suggested tuning order, see `docs/TUNING_GUIDE.md`.
 
 ## Configure the wheel resources
 
