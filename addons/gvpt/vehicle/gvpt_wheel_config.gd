@@ -24,3 +24,4 @@ extends Resource
 @export_range(0.0, 1.0, 0.01) var drive_weight: float = 0.0
 @export_range(0.0, 1.0, 0.01) var brake_weight: float = 1.0
 @export_range(0.0, 5.0, 0.01) var grip_multiplier: float = 1.0
+@export_range(0.0, 5.0, 0.01) var lateral_grip_multiplier: float = 1.0
