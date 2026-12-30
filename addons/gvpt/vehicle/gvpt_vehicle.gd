@@ -211,10 +211,12 @@ func _step_wheel_rotation(wheel_index: int, delta: float, drive_torque: float, t
 	if brake_direction == 0.0:
 		brake_direction = signf(drive_torque)
 	brake_torque *= brake_direction
-	# At near-zero wheel speed, brakes hold against drive torque instead of reversing the wheel.
-	if absf(angular_velocity) < 0.5 and brake_amount > 0.0:
-		brake_torque = clampf(brake_torque, -absf(drive_torque), absf(drive_torque))
 	var reaction_torque: float = tire_longitudinal_force * wheel_config.radius
+	# At near-zero wheel speed, limit brake torque to the torque trying to rotate the wheel.
+	# This lets the contact patch brake a rolling vehicle without making a stopped wheel reverse.
+	if absf(angular_velocity) < 0.5 and brake_amount > 0.0:
+		var available_torque: float = absf(drive_torque - reaction_torque)
+		brake_torque = signf(brake_torque) * minf(absf(brake_torque), available_torque)
 	var net_torque: float = drive_torque - reaction_torque - brake_torque
 	angular_velocity += (net_torque / wheel_config.rotational_inertia) * delta
 	wheel_angular_velocities[wheel_index] = clampf(angular_velocity, -2000.0, 2000.0)
