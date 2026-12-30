@@ -36,7 +36,8 @@ GVPT is developed in small, testable milestones. A feature is not complete until
 - [x] Per-wheel brake torque and airborne wheel spin
 - [ ] Validate wheel rotational dynamics and tune tire stiffness
 - [x] Initial open/limited-slip-style/locked-approximation differential torque distribution
-- [ ] Proper clutch torque capacity and physically constrained differential models
+- [x] Configurable clutch torque-capacity approximation
+- [ ] Full crankshaft/gearbox inertia and physically constrained differential models
 - [ ] Runtime validation and powertrain tuning
 
 ## 4. Advanced systems
@@ -61,10 +62,11 @@ GVPT is developed in small, testable milestones. A feature is not complete until
 - [ ] Physically constrained differentials and full gearbox inertia
 - [x] Preliminary motorcycle lean-assist module
 - [ ] Complete motorcycle dynamics, tracked vehicles, trailers, and articulated vehicle modules
+- [ ] Custom vehicle setup dock and editor-side resource creation tools
 
 ## 5. Release quality
 - [x] Headless checks for slip ratio, grip cap, surface lookup, differential torque distribution, and preset configuration
-- [x] Headless demo scene and telemetry smoke test
+- [x] Add headless demo scene and telemetry smoke test
 - [x] Godot 4.8 GitHub Actions validation workflow
 - [x] Documentation and tuning guide
 - [x] Standalone addon README and bundled MIT license
