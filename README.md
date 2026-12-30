@@ -54,7 +54,7 @@ Create `GVPTSurfaceProfile` resources and add them to the vehicle's `surface_pro
 
 ## Model limitations
 
-GVPT now includes a simplified steady-state Pacejka-style tire curve, slip-angle response, load sensitivity, force relaxation, anti-roll bars, optional driver assists, aerodynamic modules, component damage hooks, engine thermal/boost approximations, and a basic clutch/torque-converter model. These are deliberately configurable approximations, not calibrated motorsport or OEM-grade solvers. Engine RPM is still estimated from chassis speed rather than solved from a fully coupled crankshaft/gearbox/clutch system. Differentials remain heuristic torque-bias approximations. ABS/TCS/ESC are game-oriented assists, not safety-certified control systems. Motorcycle, tracked, trailer, and full multi-body vehicle dynamics remain separate future modules.
+GVPT now includes a simplified steady-state Pacejka-style tire curve, slip-angle response, load sensitivity, force relaxation, anti-roll bars, optional driver assists, aerodynamic modules, component damage hooks, engine thermal/boost approximations, and a basic clutch/torque-converter model. These are deliberately configurable approximations, not calibrated motorsport or OEM-grade solvers. Engine RPM is estimated from driven-wheel angular speed; crankshaft inertia and a fully coupled gearbox/clutch solver are not implemented. Differentials remain heuristic torque-bias approximations. ABS/TCS/ESC are game-oriented assists, not safety-certified control systems. Motorcycle, tracked, trailer, and full multi-body vehicle dynamics remain separate future modules.
 
 ## Requirements
 
