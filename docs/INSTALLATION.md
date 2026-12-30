@@ -46,6 +46,10 @@ Demo controls:
    - `res://addons/gvpt/vehicle/gvpt_damage_state.gd`
    - `res://addons/gvpt/vehicle/gvpt_telemetry_recorder.gd`
    - `res://addons/gvpt/vehicle/gvpt_debug_visualizer.gd`
+   - `res://addons/gvpt/vehicle/gvpt_vehicle_module.gd`
+   - `res://addons/gvpt/vehicle/gvpt_torque_vectoring_config.gd`
+   - `res://addons/gvpt/vehicle/gvpt_motorcycle_lean_module.gd`
+   - `res://addons/gvpt/vehicle/gvpt_motorcycle_lean_config.gd`
 5. Return to Godot and allow the filesystem scan/import to finish.
 6. Open **Project > Project Settings > Plugins** and enable **Godot Vehicle Physics Toolkit**.
 7. Attach `gvpt_vehicle.gd` to a `RigidBody3D` chassis, then assign wheel configuration resources and engine/transmission resources in the Inspector.
@@ -65,7 +69,7 @@ Create one `GVPTWheelConfig` resource for each wheel. Set:
 - `rotational_inertia` and `max_brake_torque_nm`.
 - `axle_group` (`front`/`rear`) for anti-roll bars; toe and camber for wheel alignment.
 
-On the vehicle, assign a front and/or rear `GVPTDifferentialConfig`. Open mode is the default. Limited-slip and locked-approximation modes use an experimental speed-based torque bias and are not yet physically calibrated.
+On the vehicle, assign a front and/or rear `GVPTDifferentialConfig`. Open mode is the default. Limited-slip and locked-approximation modes use an experimental speed-based torque bias and are not yet physically calibrated. Optional driver assists, torque vectoring, aerodynamics, and motorcycle lean assistance are configured through their resources/modules.
 
 ## Important
 
