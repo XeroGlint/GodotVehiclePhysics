@@ -20,7 +20,8 @@ func attach(vehicle: GVPTVehicle) -> void:
 		target_vehicle.component_damaged.connect(_on_component_damaged)
 	for binding: GVPTDamageVisualBinding in bindings:
 		if binding != null:
-			_apply_binding_visual(binding, target_vehicle.damage_state.get_component_health(binding.component))
+			var health: float = target_vehicle.damage_state.get_component_health(binding.component) if target_vehicle.damage_state != null else 1.0
+			_apply_binding_visual(binding, health))
 
 func _on_component_damaged(component: int, remaining_health: float) -> void:
 	for binding: GVPTDamageVisualBinding in bindings:
@@ -60,7 +61,9 @@ func _detach_target(binding: GVPTDamageVisualBinding) -> void:
 		return
 	var new_parent: Node = target_vehicle.get_parent()
 	if new_parent == null:
-		new_parent = target_vehicle.get_tree().current_scene
+		var scene_tree: SceneTree = target_vehicle.get_tree()
+		if scene_tree != null:
+			new_parent = scene_tree.current_scene
 	if new_parent == null:
 		return
 	target.reparent(new_parent, true)
