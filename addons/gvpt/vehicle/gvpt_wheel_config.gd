@@ -23,6 +23,8 @@ extends Resource
 
 @export_group("Tire and drivetrain")
 @export var can_steer: bool = false
+@export_range(-10.0, 10.0, 0.1) var toe_degrees: float = 0.0
+@export_range(-10.0, 10.0, 0.1) var camber_degrees: float = 0.0
 ## Wheels sharing a drive_group use the same differential (typically front or rear).
 @export var drive_group: StringName = &"rear"
 @export var axle_group: StringName = &"rear"
