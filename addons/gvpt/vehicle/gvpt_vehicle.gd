@@ -9,6 +9,8 @@ signal powertrain_telemetry_updated(telemetry: Dictionary)
 @export var wheel_configs: Array[GVPTWheelConfig] = []
 @export var engine_config: GVPTEngineConfig
 @export var transmission_config: GVPTTransmissionConfig
+@export var front_differential: GVPTDifferentialConfig
+@export var rear_differential: GVPTDifferentialConfig
 
 @export_group("Suspension")
 @export_flags_3d_physics var suspension_collision_mask: int = 1
@@ -122,19 +124,14 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 
 	var suspension_up: Vector3 = body_transform.basis.y.normalized()
 	var space_state: PhysicsDirectSpaceState3D = state.get_space_state()
-	var total_drive_weight: float = 0.0
-	for configured_wheel: GVPTWheelConfig in wheel_configs:
-		if configured_wheel != null and configured_wheel.radius > 0.0:
-			total_drive_weight += configured_wheel.drive_weight
+	var drive_torques: Array[float] = _calculate_drive_torque_distribution(current_wheel_torque_nm)
 
 	for wheel_index: int in range(wheel_configs.size()):
 		var wheel_config: GVPTWheelConfig = wheel_configs[wheel_index]
 		if wheel_config == null or wheel_config.radius <= 0.0:
 			continue
 
-		var wheel_drive_torque: float = 0.0
-		if total_drive_weight > 0.0 and wheel_config.drive_weight > 0.0:
-			wheel_drive_torque = current_wheel_torque_nm * wheel_config.drive_weight / total_drive_weight
+		var wheel_drive_torque: float = drive_torques[wheel_index]
 
 		var brake_amount: float = brake_input * wheel_config.brake_weight
 		if not wheel_config.can_steer:
@@ -199,6 +196,68 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 
 	suspension_telemetry_updated.emit(wheel_telemetry)
 	powertrain_telemetry_updated.emit(powertrain_telemetry)
+
+func _calculate_drive_torque_distribution(total_torque: float) -> Array[float]:
+	var result: Array[float] = []
+	result.resize(wheel_configs.size())
+	for index: int in range(result.size()):
+		result[index] = 0.0
+
+	var total_drive_weight: float = 0.0
+	for wheel: GVPTWheelConfig in wheel_configs:
+		if wheel != null and wheel.radius > 0.0 and wheel.drive_weight > 0.0:
+			total_drive_weight += wheel.drive_weight
+	if total_drive_weight <= 0.0:
+		return result
+
+	var groups: Dictionary = {}
+	for index: int in range(wheel_configs.size()):
+		var wheel: GVPTWheelConfig = wheel_configs[index]
+		if wheel == null or wheel.drive_weight <= 0.0 or wheel.radius <= 0.0:
+			continue
+		var group_name: StringName = wheel.drive_group
+		if not groups.has(group_name):
+			groups[group_name] = []
+		groups[group_name].append(index)
+
+	for group_key: Variant in groups.keys():
+		var indices: Array = groups[group_key]
+		var group_weight: float = 0.0
+		for index: int in indices:
+			group_weight += wheel_configs[index].drive_weight
+		var group_torque: float = total_torque * group_weight / total_drive_weight
+		var differential: GVPTDifferentialConfig = _get_differential_for_group(StringName(group_key))
+		var factors: Array[float] = []
+		var factor_total: float = 0.0
+		var maximum_speed: float = 0.0
+		for index: int in indices:
+			maximum_speed = maxf(maximum_speed, absf(wheel_angular_velocities[index]))
+		for index: int in indices:
+			var factor: float = 1.0
+			if differential != null and differential.mode != GVPTDifferentialConfig.DifferentialMode.OPEN:
+				var normalized_speed_difference: float = 0.0
+				if maximum_speed > 0.1:
+					normalized_speed_difference = (maximum_speed - absf(wheel_angular_velocities[index])) / maximum_speed
+				var strength: float = clampf(differential.locking_strength, 0.0, 1.0)
+				if differential.mode == GVPTDifferentialConfig.DifferentialMode.LOCKED_APPROXIMATION:
+					strength = maxf(strength, 0.9)
+				factor += strength * normalized_speed_difference
+			factors.append(factor)
+			factor_total += wheel_configs[index].drive_weight * factor
+		if factor_total <= 0.0:
+			continue
+		for offset: int in range(indices.size()):
+			var wheel_index: int = indices[offset]
+			var wheel: GVPTWheelConfig = wheel_configs[wheel_index]
+			result[wheel_index] = group_torque * wheel.drive_weight * factors[offset] / factor_total
+	return result
+
+func _get_differential_for_group(group_name: StringName) -> GVPTDifferentialConfig:
+	if group_name == &"front":
+		return front_differential
+	if group_name == &"rear":
+		return rear_differential
+	return null
 
 func _step_wheel_rotation(wheel_index: int, delta: float, drive_torque: float, tire_longitudinal_force: float, brake_amount: float, wheel_config: GVPTWheelConfig, longitudinal_speed: float) -> void:
 	if delta <= 0.0 or wheel_config.rotational_inertia <= 0.0:
