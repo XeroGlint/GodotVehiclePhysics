@@ -29,6 +29,7 @@ GVPT is developed in small, testable milestones. A feature is not complete until
 - [x] Clutch pedal input and shift interruption
 - [x] Manual and basic automatic shifting
 - [x] Per-wheel configurable drive torque distribution (FWD/RWD/AWD setup)
+- [x] Runtime control clamping and common configuration warnings
 - [ ] Wheel angular velocity and rotational inertia
 - [ ] Proper clutch torque capacity and differential models
 - [ ] Runtime validation and powertrain tuning
@@ -44,3 +45,7 @@ GVPT is developed in small, testable milestones. A feature is not complete until
 - [ ] Documentation and tuning guide
 - [ ] Example vehicle scenes
 - [ ] Versioned release and compatibility notes
+
+## Validation gate
+
+Do not add wheel rotational dynamics or describe the current model as validated until the demo has been opened and run in Godot 4.8. At minimum, check settling on flat ground, wheel contact, suspension response, forward/reverse acceleration, neutral free-rev, shifting, engine braking, braking while cornering, and the configured driven-wheel distribution.
