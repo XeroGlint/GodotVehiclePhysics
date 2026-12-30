@@ -49,7 +49,7 @@ GVPT estimates longitudinal slip ratio as:
 
 `slip_ratio = (wheel_surface_speed - contact_longitudinal_speed) / max(abs(wheel_surface_speed), abs(contact_longitudinal_speed), minimum_slip_speed_reference)`
 
-The result is clamped to [-3, 3]. The low-speed reference avoids division instability near standstill. Longitudinal force is a linear response to slip ratio, then longitudinal and lateral forces are limited together by a simplified friction circle.
+The result is clamped to [-3, 3]. The low-speed reference avoids division instability near standstill. The selected tire model converts slip ratio and slip angle into forces, then longitudinal and lateral forces are limited together by a simplified friction circle.
 
 - Increase `longitudinal_slip_stiffness` for a stronger longitudinal response.
 - Increase `lateral_stiffness` for stronger resistance to sideways slip.
@@ -57,7 +57,7 @@ The result is clamped to [-3, 3]. The low-speed reference avoids division instab
 - Adjust `lateral_grip_multiplier` for the wheel's lateral response.
 - Set `minimum_slip_speed_reference` cautiously; larger values soften low-speed slip response.
 
-These are tuning controls for an approximation. They are not Pacejka coefficients and should not be interpreted as calibrated tire data.
+These legacy stiffness values are used by LINEAR mode. The Pacejka-style mode uses the B/C/D/E parameters in `GVPTTireConfig`; neither mode is calibrated to measured tire data.
 
 ## 5. Advanced tire model
 
@@ -78,13 +78,13 @@ Set each wheel's `axle_group` to `front` or `rear`. Configure `front_axle.anti_r
 
 ABS, TCS, and ESC are configured through `GVPTStabilityConfig`. The demo toggles them with F1, F2, and F3. They are game-oriented approximations, so tune thresholds conservatively and test braking and cornering separately.
 
-## 7. Aerodynamics, damage, and modules
+## 7. Aerodynamics, damage, modules, and debug tools
 
 Add `GVPTAerodynamicsModule` to `vehicle_modules` and assign a `GVPTAerodynamicsConfig`. Drag grows with speed squared; downforce also grows with speed squared. Check the force scale at your game's top speed.
 
 Use `apply_component_damage(component, amount)` and `repair_component(component, amount)` to change component health. Current damage affects selected performance systems; automatic collision detection and visual deformation are left to the game.
 
-Custom force modules should extend `GVPTVehicleModule` and override `physics_step(vehicle, state)`. Keep expensive work out of per-wheel loops where possible.
+Custom force modules should extend `GVPTVehicleModule` and override `physics_step(vehicle, state)`. Keep expensive work out of per-wheel loops where possible. Add `GVPTDebugVisualizer` to the scene and call `attach(vehicle)` to draw suspension rays, contact normals, and tire-force vectors. The demo toggles this overlay with F6.
 
 ## 8. Engine temperature and forced induction
 
@@ -103,9 +103,9 @@ The transmission uses this gear-index convention:
 
 Tune gear ratios and final drive together. Higher numerical ratios multiply wheel torque more strongly but reduce wheel speed at a given engine RPM. Drivetrain efficiency scales delivered torque.
 
-Automatic shifting is currently a simple RPM-threshold system. It does not model gearbox inertia, clutch torque capacity, or torque-converter behavior.
+Automatic shifting is a simple RPM-threshold system. Clutch torque capacity and torque-converter multiplication are included as approximations; gearbox inertia, clutch heat, and converter fluid dynamics are not simulated.
 
-## 6. Drive layout and differentials
+## 10. Drive layout and differentials
 
 Each wheel's `drive_weight` determines its share of the total drive torque. Use:
 - Rear-wheel drive: positive drive weights only on rear wheels.
@@ -114,7 +114,7 @@ Each wheel's `drive_weight` determines its share of the total drive torque. Use:
 
 Set `drive_group` to `front` or `rear` so the correct axle differential resource is used. Open mode is the neutral baseline. Limited-slip-style and locked-approximation modes bias torque toward slower-spinning wheels using a heuristic; they are not physically constrained clutch-pack differentials.
 
-## 7. Surface profiles
+## 11. Surface profiles
 
 Add `GVPTSurfaceProfile` resources to the vehicle's `surface_profiles` array. Set the contacted collider's metadata key `gvpt_surface_id` to the matching `surface_id`.
 
@@ -125,7 +125,7 @@ The demo defines example profiles:
 
 These values are illustrative tuning presets, not measured material properties.
 
-## 12. Validation checklist
+## 13. Validation checklist
 
 Before using GVPT in another project, check all of the following in Godot 4.8:
 
