@@ -50,6 +50,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			vehicle.stability_config.traction_control_enabled = not vehicle.stability_config.traction_control_enabled
 		KEY_F3:
 			vehicle.stability_config.stability_control_enabled = not vehicle.stability_config.stability_control_enabled
+		KEY_F7:
+			vehicle.torque_vectoring_config.enabled = not vehicle.torque_vectoring_config.enabled
 		KEY_F4:
 			telemetry_recorder.start_recording()
 		KEY_F5:
@@ -118,6 +120,11 @@ func _setup_surface_profiles() -> void:
 	vehicle.rear_differential = GVPTDifferentialConfig.new()
 	vehicle.rear_differential.mode = GVPTDifferentialConfig.DifferentialMode.LIMITED_SLIP
 	vehicle.rear_differential.locking_strength = 0.35
+	vehicle.torque_vectoring_config.enabled = true
+	vehicle.torque_vectoring_config.strength = 0.2
+	vehicle.collision_damage_enabled = true
+	vehicle.collision_damage_threshold_mps = 8.0
+	vehicle.collision_damage_per_mps = 0.04
 	vehicle.front_axle.anti_roll_stiffness = 4500.0
 	vehicle.rear_axle.anti_roll_stiffness = 3500.0
 	vehicle.stability_config.abs_enabled = true
@@ -194,10 +201,11 @@ func _on_powertrain_telemetry_updated(powertrain: Dictionary) -> void:
 		var surface_id: String = str(wheel_data.get("surface_id", "—"))
 		lines.append("%s: %s | slip %+.2f | %s" % [wheel_name, contact_text, slip_ratio, surface_id])
 	lines.append("")
-	lines.append("F1 ABS: %s | F2 TCS: %s | F3 ESC: %s" % [
+	lines.append("F1 ABS: %s | F2 TCS: %s | F3 ESC: %s | F7 TV: %s" % [
 		"ON" if vehicle.stability_config.abs_enabled else "OFF",
 		"ON" if vehicle.stability_config.traction_control_enabled else "OFF",
-		"ON" if vehicle.stability_config.stability_control_enabled else "OFF"
+		"ON" if vehicle.stability_config.stability_control_enabled else "OFF",
+		"ON" if vehicle.torque_vectoring_config.enabled else "OFF"
 	])
-	lines.append("F4 start CSV recording | F5 stop recording | F6 toggle force debug | 1-5 damage components | H repair | W/S throttle/brake | A/D steer | Space handbrake | E/Q shift | R reverse | N neutral")
+	lines.append("F4 start CSV recording | F5 stop recording | F6 force debug | F7 torque vectoring | 1-5 damage components | H repair | W/S throttle/brake | A/D steer | Space handbrake | E/Q shift | R reverse | N neutral")
 	telemetry_label.text = "\n".join(lines)
