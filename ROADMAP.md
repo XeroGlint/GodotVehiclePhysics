@@ -1,6 +1,6 @@
 # Development Roadmap
 
-GVPT is developed in small, testable milestones. A feature is not considered complete until it has a reproducible demo and documented tuning parameters.
+GVPT is developed in small, testable milestones. A feature is not complete until it has a reproducible demo and documented tuning parameters.
 
 ## 0. Repository foundation
 - [x] Godot 4.8 project configuration
@@ -24,10 +24,14 @@ GVPT is developed in small, testable milestones. A feature is not considered com
 - [ ] Runtime validation and tire-force tuning
 
 ## 3. Powertrain
-- [ ] Engine torque curve and RPM
-- [ ] Clutch and gear ratios
-- [ ] Manual and automatic shifting
-- [ ] FWD, RWD, and AWD drive layouts
+- [x] Configurable engine torque curve and RPM state
+- [x] Engine braking and drivetrain efficiency
+- [x] Clutch pedal input and shift interruption
+- [x] Manual and basic automatic shifting
+- [x] Per-wheel configurable drive torque distribution (FWD/RWD/AWD setup)
+- [ ] Wheel angular velocity and rotational inertia
+- [ ] Proper clutch torque capacity and differential models
+- [ ] Runtime validation and powertrain tuning
 
 ## 4. Advanced systems
 - [ ] Differential models
