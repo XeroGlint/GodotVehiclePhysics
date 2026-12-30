@@ -357,16 +357,16 @@ func _update_powertrain(delta: float, body_transform: Transform3D, linear_veloci
 	var vehicle_speed: float = linear_velocity.dot(-body_transform.basis.z)
 	var coupled_rpm: float = engine_config.idle_rpm
 	if absf(gear_ratio) > 0.001:
-		var average_radius: float = 0.0
+		var driven_angular_speed_total: float = 0.0
 		var driven_count: int = 0
-		for wheel: GVPTWheelConfig in wheel_configs:
+		for wheel_index: int in range(wheel_configs.size()):
+			var wheel: GVPTWheelConfig = wheel_configs[wheel_index]
 			if wheel != null and wheel.drive_weight > 0.0 and wheel.radius > 0.0:
-				average_radius += wheel.radius
+				driven_angular_speed_total += absf(wheel_angular_velocities[wheel_index])
 				driven_count += 1
 		if driven_count > 0:
-			average_radius /= float(driven_count)
-			var wheel_angular_speed: float = absf(vehicle_speed) / maxf(average_radius, 0.05)
-			coupled_rpm = wheel_angular_speed * absf(gear_ratio) * transmission_config.final_drive_ratio * 60.0 / TAU
+			var average_driven_angular_speed: float = driven_angular_speed_total / float(driven_count)
+			coupled_rpm = average_driven_angular_speed * absf(gear_ratio) * transmission_config.final_drive_ratio * 60.0 / TAU
 			coupled_rpm = maxf(coupled_rpm, engine_config.idle_rpm)
 
 	var clutch_engagement: float = 1.0 - clutch_pedal_input
