@@ -480,10 +480,10 @@ func _calculate_tire_force(body_transform: Transform3D, contact_velocity: Vector
 	var normalized_lateral_force: float = tire_config.evaluate_lateral(slip_angle)
 	var longitudinal_force: float = normalized_longitudinal_force * normal_load_estimate * load_grip_multiplier * surface_longitudinal_grip
 	var lateral_force: float = normalized_lateral_force * normal_load_estimate * load_grip_multiplier * wheel_config.lateral_grip_multiplier * surface_lateral_grip
-	lateral_force -= sin(deg_to_rad(wheel_config.camber_degrees)) * normal_load_estimate * tire_config.camber_thrust_coefficient
 	if tire_config.model == GVPTTireConfig.Model.LINEAR:
 		longitudinal_force = longitudinal_slip_stiffness * surface_longitudinal_grip * longitudinal_slip_ratio
 		lateral_force = -lateral_stiffness * lateral_speed * wheel_config.lateral_grip_multiplier * surface_lateral_grip
+	lateral_force -= sin(deg_to_rad(wheel_config.camber_degrees)) * normal_load_estimate * tire_config.camber_thrust_coefficient
 	var normal_alignment: float = maxf(contact_normal.dot(suspension_up), 0.0)
 	var grip_limit: float = normal_load_estimate * normal_alignment * wheel_config.grip_multiplier * damage_state.tires_health * load_grip_multiplier * minf(surface_longitudinal_grip, surface_lateral_grip)
 	var combined_force := Vector2(longitudinal_force, lateral_force)
