@@ -20,7 +20,8 @@ GVPT is developed in small, testable milestones. A feature is not complete until
 - [x] Initial longitudinal braking and lateral tire forces
 - [x] Basic service braking and rear/non-steering-wheel handbrake
 - [x] Simplified friction-circle force limit
-- [ ] Surface grip profiles
+- [x] Surface grip profiles using collider metadata tags
+- [ ] Surface profile demo course and grip tuning
 - [ ] Runtime validation and tire-force tuning
 
 ## 3. Powertrain
