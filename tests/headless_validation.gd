@@ -1,0 +1,110 @@
+extends SceneTree
+
+var failures: int = 0
+
+func _initialize() -> void:
+	call_deferred("_run_tests")
+
+func _run_tests() -> void:
+	_test_normalized_slip_ratio()
+	_test_low_speed_stability_and_grip_cap()
+	_test_surface_profile_lookup()
+	_test_differential_torque_bias()
+	if failures == 0:
+		print("GVPT headless validation: all checks passed.")
+	else:
+		push_error("GVPT headless validation: %d check(s) failed." % failures)
+	quit(1 if failures > 0 else 0)
+
+func _check(condition: bool, message: String) -> void:
+	if condition:
+		print("PASS: " + message)
+	else:
+		failures += 1
+		push_error("FAIL: " + message)
+
+func _make_wheel() -> GVPTWheelConfig:
+	var wheel := GVPTWheelConfig.new()
+	wheel.name = &"TestWheel"
+	wheel.radius = 0.5
+	wheel.grip_multiplier = 1.0
+	wheel.lateral_grip_multiplier = 1.0
+	wheel.can_steer = false
+	return wheel
+
+func _test_normalized_slip_ratio() -> void:
+	var vehicle := GVPTVehicle.new()
+	vehicle.lateral_stiffness = 9000.0
+	vehicle.longitudinal_slip_stiffness = 18000.0
+	vehicle.minimum_slip_speed_reference = 2.0
+	var result: Dictionary = vehicle._calculate_tire_force(
+		Transform3D.IDENTITY,
+		Vector3(0.0, 0.0, -5.0),
+		Vector3.UP,
+		Vector3.UP,
+		_make_wheel(),
+		4000.0,
+		12.0,
+		1.0,
+		1.0
+	)
+	_check(is_equal_approx(float(result["longitudinal_slip_ratio"]), 1.0 / 6.0), "normalized slip ratio uses wheel and contact speed")
+	_check(is_equal_approx(float(result["longitudinal_force"]), 3000.0), "linear slip force is calculated before the grip cap")
+	vehicle.free()
+
+func _test_low_speed_stability_and_grip_cap() -> void:
+	var vehicle := GVPTVehicle.new()
+	vehicle.longitudinal_slip_stiffness = 18000.0
+	vehicle.minimum_slip_speed_reference = 2.0
+	var result: Dictionary = vehicle._calculate_tire_force(
+		Transform3D.IDENTITY,
+		Vector3.ZERO,
+		Vector3.UP,
+		Vector3.UP,
+		_make_wheel(),
+		1000.0,
+		1.0,
+		1.0,
+		1.0
+	)
+	var force: Vector3 = result["force"]
+	_check(is_equal_approx(float(result["longitudinal_slip_ratio"]), 0.25), "minimum slip reference stabilizes launch-speed division")
+	_check(force.length() <= 1000.001, "combined tire force respects the friction-circle grip limit")
+	vehicle.free()
+
+func _test_surface_profile_lookup() -> void:
+	var vehicle := GVPTVehicle.new()
+	var collider := StaticBody3D.new()
+	collider.set_meta(&"gvpt_surface_id", &"ice")
+	var ice := GVPTSurfaceProfile.new()
+	ice.surface_id = &"ice"
+	ice.longitudinal_grip_multiplier = 0.12
+	ice.lateral_grip_multiplier = 0.1
+	vehicle.surface_profiles = [ice]
+	var surface: Dictionary = vehicle._get_surface_grip(collider)
+	_check(StringName(surface["surface_id"]) == &"ice", "surface metadata selects the matching profile")
+	_check(is_equal_approx(float(surface["longitudinal"]), 0.12), "surface profile returns longitudinal grip")
+	collider.free()
+	vehicle.free()
+
+func _test_differential_torque_bias() -> void:
+	var vehicle := GVPTVehicle.new()
+	var left_wheel := _make_wheel()
+	var right_wheel := _make_wheel()
+	left_wheel.drive_weight = 1.0
+	right_wheel.drive_weight = 1.0
+	left_wheel.drive_group = &"rear"
+	right_wheel.drive_group = &"rear"
+	vehicle.wheel_configs = [left_wheel, right_wheel]
+	vehicle.wheel_angular_velocities = [10.0, 2.0]
+	var differential := GVPTDifferentialConfig.new()
+	differential.mode = GVPTDifferentialConfig.DifferentialMode.OPEN
+	vehicle.rear_differential = differential
+	var open_torques: Array[float] = vehicle._calculate_drive_torque_distribution(100.0)
+	_check(is_equal_approx(open_torques[0], 50.0) and is_equal_approx(open_torques[1], 50.0), "open differential distributes equal weighted axle torque")
+	differential.mode = GVPTDifferentialConfig.DifferentialMode.LIMITED_SLIP
+	differential.locking_strength = 1.0
+	var limited_slip_torques: Array[float] = vehicle._calculate_drive_torque_distribution(100.0)
+	_check(limited_slip_torques[1] > limited_slip_torques[0], "limited-slip approximation biases torque toward slower wheel")
+	_check(is_equal_approx(limited_slip_torques[0] + limited_slip_torques[1], 100.0), "differential bias conserves total axle torque")
+	vehicle.free()
