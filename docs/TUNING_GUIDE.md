@@ -80,7 +80,7 @@ ABS, TCS, and ESC are configured through `GVPTStabilityConfig`. Torque vectoring
 
 ## 7. Aerodynamics, damage, modules, and debug tools
 
-Add `GVPTAerodynamicsModule` to `vehicle_modules` and assign a `GVPTAerodynamicsConfig`. Drag grows with speed squared; downforce also grows with speed squared. Check the force scale at your game's top speed.
+Add `GVPTAerodynamicsModule` to `vehicle_modules` and assign a `GVPTAerodynamicsConfig`. Drag grows with speed squared; downforce also grows with speed squared. Set `apply_downforce_at_center_of_mass = false` and tune `downforce_position_offset_local` to shift the aerodynamic load and create pitch/roll moments. Check the force scale at your game's top speed.
 
 Use `apply_component_damage(component, amount)` and `repair_component(component, amount)` to change component health. Enable `collision_damage_enabled` to apply body damage above `collision_damage_threshold_mps`; severe impacts can also damage the engine. Listen to `component_damaged` to drive UI or visual effects. Mesh deformation and detachable parts remain game-side.
 
@@ -125,7 +125,7 @@ The demo defines example profiles:
 
 These values are illustrative tuning presets, not measured material properties.
 
-## 13. Validation checklist
+## 12. Validation checklist
 
 Before using GVPT in another project, check all of the following in Godot 4.8:
 
