@@ -21,7 +21,7 @@ func attach(vehicle: GVPTVehicle) -> void:
 	for binding: GVPTDamageVisualBinding in bindings:
 		if binding != null:
 			var health: float = target_vehicle.damage_state.get_component_health(binding.component) if target_vehicle.damage_state != null else 1.0
-			_apply_binding_visual(binding, health))
+			_apply_binding_visual(binding, health)
 
 func _on_component_damaged(component: int, remaining_health: float) -> void:
 	for binding: GVPTDamageVisualBinding in bindings:
