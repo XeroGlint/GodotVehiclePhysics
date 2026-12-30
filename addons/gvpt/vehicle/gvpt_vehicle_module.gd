@@ -5,5 +5,5 @@ extends Resource
 
 @export var enabled: bool = true
 
-func physics_step(_vehicle: GVPTVehicle, _state: PhysicsDirectBodyState3D) -> void:
+func physics_step(_vehicle: RigidBody3D, _state: PhysicsDirectBodyState3D) -> void:
 	pass
